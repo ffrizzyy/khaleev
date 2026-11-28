@@ -41,9 +41,6 @@ export function CitationList({
       <h4 className="citations__heading" id={headingId}>
         Citations
       </h4>
-      <p className="citations__hint">
-        Each page below was in the retrieved context. Select one to read that page.
-      </p>
       <ul className="citations__list">
         {citations.map((citation, index) => (
           <li className="citation" key={`${citation.page}-${index}`}>

@@ -46,19 +46,13 @@ export function EvalHistoryList({ runs, loadDetail }: EvalHistoryListProps): Rea
       {ordered.length === 0 ? (
         <p className="empty-state">No evaluation runs yet.</p>
       ) : (
-        <>
-          <p className="history__note">
-            Newest first. Each run is compared with the latest run&apos;s persisted configuration,
-            not with live settings.
-          </p>
-          <ol className="history-list">
-            {ordered.map((run) => (
-              <li className="history-list__item" key={run.id}>
-                <EvalRunCard run={run} reference={reference} loadDetail={loadDetail} />
-              </li>
-            ))}
-          </ol>
-        </>
+        <ol className="history-list">
+          {ordered.map((run) => (
+            <li className="history-list__item" key={run.id}>
+              <EvalRunCard run={run} reference={reference} loadDetail={loadDetail} />
+            </li>
+          ))}
+        </ol>
       )}
     </section>
   );

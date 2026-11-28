@@ -60,7 +60,6 @@ function describeAskFailure(error: unknown): string {
 export function AskPanel({ document, onOpenPage, activePage = null }: AskPanelProps): ReactElement {
   const inputId = useId();
   const hintId = useId();
-  const answerHeadingId = useId();
   const [question, setQuestion] = useState("");
   const [state, setState] = useState<AskState>({ kind: "idle" });
   const inFlight = useRef(false);
@@ -128,7 +127,7 @@ export function AskPanel({ document, onOpenPage, activePage = null }: AskPanelPr
     return null;
   }
 
-  /** The answered state is two cards: the answer, then its citations. */
+  /** The answered state is a ruled answer followed by its source passages. */
   function renderAnswer(): ReactElement | null {
     if (state.kind !== "answered") {
       return null;
@@ -140,11 +139,7 @@ export function AskPanel({ document, onOpenPage, activePage = null }: AskPanelPr
 
     return (
       <>
-        <section className="panel answer" aria-labelledby={answerHeadingId}>
-          <h4 className="answer__heading" id={answerHeadingId}>
-            Answer
-          </h4>
-          <p className="answer__question">Question: {state.question}</p>
+        <section className="panel answer" aria-label="Answer">
           <p className="answer__body">{response.answer}</p>
         </section>
         <CitationList
@@ -158,34 +153,28 @@ export function AskPanel({ document, onOpenPage, activePage = null }: AskPanelPr
 
   return (
     <>
-      <section
-        className="panel panel--ask"
-        aria-labelledby={`${inputId}-heading`}
-        aria-busy={asking}
-      >
-        <h3 className="panel__title" id={`${inputId}-heading`}>
-          Ask a question
-        </h3>
+      <section className="panel panel--ask" aria-label="Ask a question" aria-busy={asking}>
         <form className="ask-form" onSubmit={handleSubmit}>
           <label className="field__label" htmlFor={inputId}>
             Question
           </label>
-          <input
-            className="field__text"
-            id={inputId}
-            type="text"
-            value={question}
-            disabled={asking}
-            aria-describedby={hintId}
-            onChange={(event) => setQuestion(event.currentTarget.value)}
-          />
-          <p className="field__hint" id={hintId}>
-            The answer uses only page-attributed text from this document, and every answer cites its
-            source pages.
+          <div className="ask-form__row">
+            <input
+              className="field__text"
+              id={inputId}
+              type="text"
+              value={question}
+              disabled={asking}
+              aria-describedby={hintId}
+              onChange={(event) => setQuestion(event.currentTarget.value)}
+            />
+            <button className="button button--primary" type="submit" disabled={asking}>
+              Ask
+            </button>
+          </div>
+          <p className="visually-hidden" id={hintId}>
+            Answers use only this document and cite their source pages.
           </p>
-          <button className="button button--primary" type="submit" disabled={asking}>
-            Ask
-          </button>
         </form>
         {asking ? (
           <p className="status" role="status">

@@ -1,24 +1,19 @@
 /**
- * The R1 app shell: tinted canvas, one inset rounded panel, the icon rail and
- * the content area.
+ * The editorial app shell: a full-height paper canvas, compact navigation rail
+ * and the page's reading area.
  *
- * The top bar (pill search, the two circular icon links and the avatar) is
- * deliberately absent: locked intent 17 and the "Deviation from R1" note in
- * `SPEC.md` removed it, and no later task may restore it "for fidelity".
- *
- * Layout only — the product's own destinations fill the rail:
- *
- * * the rail is the `Primary` navigation landmark with the three real routes,
- *   icon-only (`aria-label`) so it stays keyboard-reachable and announced as
- *   links, and `NavLink` supplies `aria-current="page"` on the active route;
- * * the product name survives as a visually hidden `<h1>` because R1 forbids
- *   visible rail labels but the document still needs exactly one top heading.
+ * The top bar (pill search, the two circular icon links and the avatar) stays
+ * absent. The rail contains the supplied Khaleev wordmark and the three real
+ * routes, with accessible names and labels that appear in the desktop sidebar.
+ * The product name remains a visually hidden top-level heading so each page
+ * keeps exactly one h1.
  */
 
 import type { ReactElement } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 
-import { BrandMark, ChatIcon, EvalIcon, LibraryIcon } from "./Icons";
+import { ChatIcon, EvalIcon, LibraryIcon } from "./Icons";
+import { Logo } from "./Logo";
 
 export function AppShell(): ReactElement {
   return (
@@ -27,14 +22,16 @@ export function AppShell(): ReactElement {
 
       <nav className="rail" aria-label="Primary">
         <span className="rail__brand">
-          <BrandMark className="rail__brand-glyph" />
+          <Logo size={22} />
         </span>
         <div className="rail__links">
           <NavLink className="rail__link" to="/" end aria-label="Library" title="Library">
             <LibraryIcon />
+            <span className="rail__label">Library</span>
           </NavLink>
           <NavLink className="rail__link" to="/chat" aria-label="Chat" title="Chat">
             <ChatIcon />
+            <span className="rail__label">Chat</span>
           </NavLink>
           <NavLink
             className="rail__link"
@@ -43,6 +40,7 @@ export function AppShell(): ReactElement {
             title="Eval dashboard"
           >
             <EvalIcon />
+            <span className="rail__label">Eval dashboard</span>
           </NavLink>
         </div>
       </nav>

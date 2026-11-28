@@ -60,66 +60,71 @@ browser ──▶ Vite dev server :5173 ──▶ proxy /api ──▶ FastAPI (
 
 ### Backend — `backend/src/khaleev/`
 
-| Path | Responsibility |
-| --- | --- |
-| `app.py` | `create_app()` factory, router mounting, and the **single** mapping of domain errors to HTTP status codes. Module-level `app`. |
-| `config.py` | `Settings` (pydantic-settings, `KHALEEV_*` env / `.env`), all local defaults, `ensure_data_dir()`. |
-| `paths.py` | `DataPaths` and the `pdfs/`, `index/`, `golden/` layout under the data directory. Pure path derivation; creates nothing on import. |
-| `db.py` | SQLite engine, session factory, `PRAGMA foreign_keys=ON` per connection, `database_path()`. |
-| `models/` | SQLAlchemy ORM: `document.py`, `chunk.py`, `golden.py`, `eval_run.py` (`EvalRun`, `EvalRunEntry`), `base.py`. |
-| `migrations/` | Alembic environment (`env.py`, resolving the DB from `Settings.data_dir`) and `versions/0001_initial.py`. |
-| `migrations.py` | `apply_startup_migrations()` — applies `alembic upgrade head` to the configured data dir on every boot, idempotently and on the CLI's history. |
-| `api/deps.py` | `AppServices` container and the FastAPI dependency providers (`SessionDep`, `EmbedderDep`, `GeneratorDep`, `ScorerDep`, `ServicesDep`). |
-| `api/schemas.py` | The typed REST contract shared with the frontend: documents, ask, config, golden set, eval runs. |
-| `api/routes/documents.py` | Upload, list, detail, page text, golden set, delete. |
-| `api/routes/ask.py` | `POST /api/documents/{id}/ask`. |
-| `api/routes/config.py` | `GET` / `PUT /api/config`. |
-| `api/routes/evals.py` | Start a run, read a run, read history with comparability flags. |
-| `services/documents.py` | Upload use case, list/get/delete, page-text reconstruction, golden-set read. |
-| `services/qa.py` | The whole ask use case: retrieve → prompt → generate → validate citations. No web imports. |
-| `services/evals.py` | Persist one eval run atomically (`run_eval`, `persist_eval_run`), read a run, list history. |
-| `ingest/pdf.py` | `extract_pages()` — per-page text with 1-based page numbers; `NotAPdfError`, `CorruptPdfError`. |
-| `ingest/chunking.py` | `chunk_page()` / `chunk_pages()` — overlapping, page-bounded chunks with `(page_number, chunk_index)`. |
-| `ingest/embedding.py` | `Embedder` protocol, lazy `SentenceTransformerEmbedder`, deterministic `FakeEmbedder`, `l2_normalize`. |
-| `ingest/pipeline.py` | `ingest_pdf()` — content-hash dedupe, stored PDF, chunk rows, embedding + index write. |
-| `retrieval/index.py` | `VectorIndex` — one FAISS `IndexIDMap2(IndexFlatIP)` file per document; add, search, delete, reload. |
-| `retrieval/search.py` | `retrieve()` — document-scoped top-k, index→chunk join, page validation, effective-`k` recording. |
-| `generation/base.py` | `Generator` protocol, `GenerationError`, `GeneratorNotConfiguredError`, `FakeGenerator`. |
-| `generation/prompts.py` | `build_prompt()` and `CITATION_INSTRUCTION` — page-labelled excerpts, page-tag requirement. |
-| `generation/ollama.py` | `OllamaGenerator` — one POST to `{base_url}/api/generate`, `stream: false`, actionable errors. |
-| `generation/cloud.py` | `CloudGenerator` — OpenAI-compatible chat-completions client; opt-in only. |
-| `generation/__init__.py` | `build_generator()` — the single place the configured generator is chosen. |
-| `generation/citations.py` | `parse_citations()` — the citation repair layer (validation, dedupe, verbatim quotes, fallback). |
-| `evals/golden.py` | Golden-set file path, strict validation, SHA-256 revision, seed/persist/sync. |
-| `evals/claims.py` | `split_claims()` — one claim per sentence, page tags removed, fragments dropped. |
-| `evals/scorer.py` | `EntailmentScorer` protocol, `LocalEntailmentScorer` (NLI with `local_files_only=True`, lexical fallback), `LexicalOverlapScorer`, `FakeEntailmentScorer`, `select_context()`. |
-| `evals/metrics/rounding.py` | `round_half_up()`, `format_metric()` — `Decimal`, `ROUND_HALF_UP`, 4 places. |
-| `evals/metrics/hit_rate.py` | `entry_hit()`, `hit_rate()`, `MetricUndefinedError`. |
-| `evals/metrics/faithfulness.py` | `score_answer()`, `faithfulness()`, `FaithfulnessEntry`, `entry_faithfulness()`. |
-| `evals/runner.py` | `evaluate()` — orchestration over injected dependencies; builds `EvalReport` and its `config`; persists nothing. |
-| `evals/comparability.py` | `compare_runs()`, `run_signature()` — reads only persisted rows; flags older runs that differ from the newest. |
+| Path                            | Responsibility                                                                                                                                                                 |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `app.py`                        | `create_app()` factory, router mounting, and the **single** mapping of domain errors to HTTP status codes. Module-level `app`.                                                 |
+| `config.py`                     | `Settings` (pydantic-settings, `KHALEEV_*` env / `.env`), all local defaults, `ensure_data_dir()`.                                                                             |
+| `paths.py`                      | `DataPaths` and the `pdfs/`, `index/`, `golden/` layout under the data directory. Pure path derivation; creates nothing on import.                                             |
+| `db.py`                         | SQLite engine, session factory, `PRAGMA foreign_keys=ON` per connection, `database_path()`.                                                                                    |
+| `models/`                       | SQLAlchemy ORM: `document.py`, `chunk.py`, `golden.py`, `eval_run.py` (`EvalRun`, `EvalRunEntry`), `base.py`.                                                                  |
+| `migrations/`                   | Alembic environment (`env.py`, resolving the DB from `Settings.data_dir`) and `versions/0001_initial.py`.                                                                      |
+| `migrations.py`                 | `apply_startup_migrations()` — applies `alembic upgrade head` to the configured data dir on every boot, idempotently and on the CLI's history.                                 |
+| `api/deps.py`                   | `AppServices` container and the FastAPI dependency providers (`SessionDep`, `EmbedderDep`, `GeneratorDep`, `ScorerDep`, `ServicesDep`).                                        |
+| `api/schemas.py`                | The typed REST contract shared with the frontend: documents, ask, config, golden set, eval runs.                                                                               |
+| `api/routes/documents.py`       | Upload, list, detail, page text, golden set, delete.                                                                                                                           |
+| `api/routes/ask.py`             | `POST /api/documents/{id}/ask`.                                                                                                                                                |
+| `api/routes/config.py`          | `GET` / `PUT /api/config`.                                                                                                                                                     |
+| `api/routes/evals.py`           | Start a run, read a run, read history with comparability flags.                                                                                                                |
+| `services/documents.py`         | Upload use case, list/get/delete, page-text reconstruction, golden-set read.                                                                                                   |
+| `services/qa.py`                | The whole ask use case: retrieve → prompt → generate → validate citations. No web imports.                                                                                     |
+| `services/evals.py`             | Persist one eval run atomically (`run_eval`, `persist_eval_run`), read a run, list history.                                                                                    |
+| `ingest/pdf.py`                 | `extract_pages()` — per-page text with 1-based page numbers; `NotAPdfError`, `CorruptPdfError`.                                                                                |
+| `ingest/chunking.py`            | `chunk_page()` / `chunk_pages()` — overlapping, page-bounded chunks with `(page_number, chunk_index)`.                                                                         |
+| `ingest/embedding.py`           | `Embedder` protocol, lazy `SentenceTransformerEmbedder`, deterministic `FakeEmbedder`, `l2_normalize`.                                                                         |
+| `ingest/pipeline.py`            | `ingest_pdf()` — content-hash dedupe, stored PDF, chunk rows, embedding + index write.                                                                                         |
+| `retrieval/index.py`            | `VectorIndex` — one FAISS `IndexIDMap2(IndexFlatIP)` file per document; add, search, delete, reload.                                                                           |
+| `retrieval/search.py`           | `retrieve()` — document-scoped top-k, index→chunk join, page validation, effective-`k` recording.                                                                              |
+| `generation/base.py`            | `Generator` protocol, `GenerationError`, `GeneratorNotConfiguredError`, `FakeGenerator`.                                                                                       |
+| `generation/prompts.py`         | `build_prompt()` and `CITATION_INSTRUCTION` — page-labelled excerpts, page-tag requirement.                                                                                    |
+| `generation/ollama.py`          | `OllamaGenerator` — one POST to `{base_url}/api/generate`, `stream: false`, actionable errors.                                                                                 |
+| `generation/cloud.py`           | `CloudGenerator` — OpenAI-compatible chat-completions client; opt-in only.                                                                                                     |
+| `generation/__init__.py`        | `build_generator()` — the single place the configured generator is chosen.                                                                                                     |
+| `generation/citations.py`       | `parse_citations()` — the citation repair layer (validation, dedupe, verbatim quotes, fallback).                                                                               |
+| `evals/golden.py`               | Golden-set file path, strict validation, SHA-256 revision, seed/persist/sync.                                                                                                  |
+| `evals/claims.py`               | `split_claims()` — one claim per sentence, page tags removed, fragments dropped.                                                                                               |
+| `evals/scorer.py`               | `EntailmentScorer` protocol, `LocalEntailmentScorer` (NLI with `local_files_only=True`, lexical fallback), `LexicalOverlapScorer`, `FakeEntailmentScorer`, `select_context()`. |
+| `evals/metrics/rounding.py`     | `round_half_up()`, `format_metric()` — `Decimal`, `ROUND_HALF_UP`, 4 places.                                                                                                   |
+| `evals/metrics/hit_rate.py`     | `entry_hit()`, `hit_rate()`, `MetricUndefinedError`.                                                                                                                           |
+| `evals/metrics/faithfulness.py` | `score_answer()`, `faithfulness()`, `FaithfulnessEntry`, `entry_faithfulness()`.                                                                                               |
+| `evals/runner.py`               | `evaluate()` — orchestration over injected dependencies; builds `EvalReport` and its `config`; persists nothing.                                                               |
+| `evals/comparability.py`        | `compare_runs()`, `run_signature()` — reads only persisted rows; flags older runs that differ from the newest.                                                                 |
 
 ### Frontend — `frontend/src/`
 
-| Path | Responsibility |
-| --- | --- |
-| `main.tsx`, `App.tsx`, `routes.tsx` | App shell and the three routes: `/` Library, `/chat` Chat, `/evals` Eval dashboard. |
-| `api/client.ts` | The one `fetch` wrapper: `/api` base URL, JSON/multipart bodies, typed `ApiError`. |
-| `api/documents.ts`, `api/evals.ts`, `api/config.ts` | One typed function per backend endpoint. |
-| `types/index.ts` | TypeScript mirror of the backend Pydantic models. |
-| `state/selectedDocument.ts` | Shared "one selected document" state across Library, Chat and the dashboard. |
-| `components/Upload.tsx` | PDF upload, client-side PDF check, dedupe reporting. |
-| `components/DocumentList.tsx` | Library rows: select and delete. |
-| `components/AskPanel.tsx` | Ask form, answer, explicit defect state for an uncited answer. |
-| `components/CitationList.tsx` | One keyboard-reachable button per source page, with its quote. |
-| `components/PageViewer.tsx` | Fetches and shows one page's extracted text; refuses out-of-range pages. |
-| `components/EvalRunCard.tsx`, `components/EvalHistoryList.tsx`, `components/GoldenSetView.tsx` | Latest-run metrics, run history with flags, read-only golden set. |
-| `pages/Library.tsx`, `pages/Chat.tsx`, `pages/EvalDashboard.tsx` | The three page bodies. |
+| Path                                                                                           | Responsibility                                                                                                                                                                |
+| ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `main.tsx`, `App.tsx`, `routes.tsx`                                                            | App shell and the three routes: `/` Library, `/chat` Chat, `/evals` Eval dashboard.                                                                                           |
+| `api/client.ts`                                                                                | The one `fetch` wrapper: `/api` base URL, JSON/multipart bodies, typed `ApiError`.                                                                                            |
+| `api/documents.ts`, `api/evals.ts`, `api/config.ts`                                            | One typed function per backend endpoint.                                                                                                                                      |
+| `types/index.ts`                                                                               | TypeScript mirror of the backend Pydantic models.                                                                                                                             |
+| `state/selectedDocument.ts`                                                                    | Shared "one selected document" state across Library, Chat and the dashboard.                                                                                                  |
+| `components/Upload.tsx`                                                                        | PDF upload, client-side PDF check, dedupe reporting.                                                                                                                          |
+| `components/DocumentList.tsx`                                                                  | Library rows: select and delete.                                                                                                                                              |
+| `components/AskPanel.tsx`                                                                      | Ask form, answer, explicit defect state for an uncited answer.                                                                                                                |
+| `components/CitationList.tsx`                                                                  | One keyboard-reachable button per source page, with its quote.                                                                                                                |
+| `components/PageViewer.tsx`                                                                    | Fetches and shows one page's extracted text; refuses out-of-range pages.                                                                                                      |
+| `components/EvalRunCard.tsx`, `components/EvalHistoryList.tsx`, `components/GoldenSetView.tsx` | Latest-run metrics, run history with flags, read-only golden set.                                                                                                             |
+| `pages/Library.tsx`, `pages/Chat.tsx`, `pages/EvalDashboard.tsx`                               | The three page bodies.                                                                                                                                                        |
+| `styles/tokens.css`, `styles/base.css`, `styles/components.css`, `styles/responsive.css`       | Hand-written editorial design system: local Literata/Public Sans/Outfit, light/dark tokens, paper-and-ink surfaces, responsive document layouts and restrained interaction feedback. |
 
-`frontend/src/main.tsx` mounts `App` and imports **no stylesheet**: the repository contains no CSS
-file, so every component renders as browser-default HTML apart from two inline styles in
-`PageViewer.tsx` (the dialog box and `pre-wrap` page text). The UI is unstyled until T20 (README
-known gap 3).
+`frontend/src/main.tsx` mounts `App` and imports the four stylesheets exactly once. The UI follows a
+document-editorial system: sources outrank answers, citation blue identifies page references, yellow
+is reserved for supporting source passages, and measured scores remain paired with sample context.
+Typography is served locally from licensed WOFF2 files in `frontend/src/assets/fonts/`; the browser
+follows the user's light/dark colour preference without a theme toggle or remote font request. The
+supplied Khaleev wordmark uses Outfit 600 with a token-coloured v in the rail; the rail is a compact
+top bar on mobile and a labeled sidebar on desktop. Favicon and PWA assets live in
+`frontend/public/` and are wired through `frontend/index.html`.
 
 ## 4. Flow A — upload → ingest → chunk → embed → index
 
@@ -176,9 +181,8 @@ Entry point: `POST /api/documents/{id}/ask` → `api/routes/ask.ask` →
    The question is stripped; an empty question is a `ValueError` (the Pydantic body already rejects
    blanks).
 2. **Retrieve.** `retrieval/search.retrieve(document_id, question, k, session, embedder, settings,
-   data_dir)`:
-   - `resolve_k()` resolves the effective `k` (caller override or `Settings.retrieval_k`, default
-     5) and rejects `k < 1`.
+data_dir)`:
+   - `resolve_k()` resolves the effective `k` (caller override or `Settings.retrieval_k`, default 5) and rejects `k < 1`.
    - `embedder.embed_query(question)` produces the query vector.
    - `VectorIndex(data_dir, document_id).search_top_k(vector, k)` returns at most `min(k, n)`
      `(vector_id, score)` matches, highest cosine similarity first.
@@ -264,15 +268,15 @@ Locked intent #4 says an answer without page citations is a defect; Boundaries �
 ship an answer without citations or cite a page whose chunk was not in the retrieval context. Seven
 layers implement that, in order:
 
-| # | Layer | Module / function | What it guarantees |
-| --- | --- | --- | --- |
-| 1 | Chunking | `ingest/chunking.py` → `chunk_page` | Rejects `page_number < 1`; every chunk belongs to exactly one page and keeps its 1-based number. |
-| 2 | Retrieval | `retrieval/search.py` → `_to_hits` | A chunk with no usable page is dropped, so an unciteable chunk can never reach the prompt. Foreign-document chunks are dropped too. |
-| 3 | Ask ordering | `services/qa.py` → `answer_question` | Empty retrieval raises `NoContextError` before the generator is called: no context, no answer. |
-| 4 | Prompt | `generation/prompts.py` → `build_prompt` | Each excerpt is labelled with its page; `CITATION_INSTRUCTION` requires a page tag per claim and forbids invented pages. |
-| 5 | Repair | `generation/citations.py` → `parse_citations` | Drops pages not in the retrieved context, dedupes, verifies quotes verbatim, and falls back to one citation per retrieved page. An answer can never leave this function with zero citations. |
-| 6 | Schema | `api/schemas.py` → `AnswerResponse`, `Citation` | `citations` has `min_length=1`; `page >= 1`; `quote` must be non-blank; `answer` must be non-blank. |
-| 7 | UI | `frontend/src/components/AskPanel.tsx`, `CitationList.tsx`, `PageViewer.tsx` | A zero-citation response is rendered as an explicit defect state; citation chips are labelled with the page number; the viewer refuses a page outside the document's range. |
+| #   | Layer        | Module / function                                                            | What it guarantees                                                                                                                                                                           |
+| --- | ------------ | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Chunking     | `ingest/chunking.py` → `chunk_page`                                          | Rejects `page_number < 1`; every chunk belongs to exactly one page and keeps its 1-based number.                                                                                             |
+| 2   | Retrieval    | `retrieval/search.py` → `_to_hits`                                           | A chunk with no usable page is dropped, so an unciteable chunk can never reach the prompt. Foreign-document chunks are dropped too.                                                          |
+| 3   | Ask ordering | `services/qa.py` → `answer_question`                                         | Empty retrieval raises `NoContextError` before the generator is called: no context, no answer.                                                                                               |
+| 4   | Prompt       | `generation/prompts.py` → `build_prompt`                                     | Each excerpt is labelled with its page; `CITATION_INSTRUCTION` requires a page tag per claim and forbids invented pages.                                                                     |
+| 5   | Repair       | `generation/citations.py` → `parse_citations`                                | Drops pages not in the retrieved context, dedupes, verifies quotes verbatim, and falls back to one citation per retrieved page. An answer can never leave this function with zero citations. |
+| 6   | Schema       | `api/schemas.py` → `AnswerResponse`, `Citation`                              | `citations` has `min_length=1`; `page >= 1`; `quote` must be non-blank; `answer` must be non-blank.                                                                                          |
+| 7   | UI           | `frontend/src/components/AskPanel.tsx`, `CitationList.tsx`, `PageViewer.tsx` | A zero-citation response is rendered as an explicit defect state; citation chips are labelled with the page number; the viewer refuses a page outside the document's range.                  |
 
 The eval path reuses layers 1, 2 and 5 (`runner._score_entry` calls `parse_citations`), which is why
 a broken citation path would also fail evals rather than quietly persist a score.
@@ -282,13 +286,13 @@ a broken citation path would also fail evals rather than quietly persist a score
 Schema created by the single migration `migrations/versions/0001_initial.py`; the ORM mirrors it and
 a parity test keeps them aligned.
 
-| Table | Columns that matter |
-| --- | --- |
-| `documents` | `id`, `content_hash` (UNIQUE), `title`, `page_count`, `created_at` |
-| `chunks` | `id`, `document_id` FK, `page_number`, `chunk_index`, `text`, `embedding_ref` |
-| `golden_sets` | `document_id` FK (one row per document), `revision`, `path`, `entries` JSON |
-| `eval_runs` | `id`, `document_id` FK, `created_at`, `k`, `embedder_id`, `scorer_id`, `hit_rate`, `faithfulness`, `config` JSON |
-| `eval_run_entries` | `run_id` FK + `golden_index` (composite PK), `hit`, `answer`, `claims`, `supported_claims`, `faithfulness` |
+| Table              | Columns that matter                                                                                              |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `documents`        | `id`, `content_hash` (UNIQUE), `title`, `page_count`, `created_at`                                               |
+| `chunks`           | `id`, `document_id` FK, `page_number`, `chunk_index`, `text`, `embedding_ref`                                    |
+| `golden_sets`      | `document_id` FK (one row per document), `revision`, `path`, `entries` JSON                                      |
+| `eval_runs`        | `id`, `document_id` FK, `created_at`, `k`, `embedder_id`, `scorer_id`, `hit_rate`, `faithfulness`, `config` JSON |
+| `eval_run_entries` | `run_id` FK + `golden_index` (composite PK), `hit`, `answer`, `claims`, `supported_claims`, `faithfulness`       |
 
 - PDFs, the FAISS index and golden JSON live on disk; SQLite holds metadata and metrics only.
 - Foreign keys are enabled per connection (`PRAGMA foreign_keys=ON` in `db.py`) and every child FK
@@ -306,16 +310,16 @@ a parity test keeps them aligned.
 Domain errors are raised in services, runner and ingest, and mapped to HTTP exactly once in
 `app.py` via `add_exception_handler`:
 
-| Error | Status |
-| --- | --- |
-| `NotAPdfError` | 400 |
-| `CorruptPdfError` | 422 |
-| `GoldenSetNotFoundError` | 404 |
-| `GoldenSetValidationError` | 422 |
-| `MetricUndefinedError` | 422 |
-| `NoContextError` | 422 |
-| `DocumentNotFoundError`, `PageOutOfRangeError`, `EvalRunNotFoundError` | 404 |
-| `GenerationError` (including `GeneratorNotConfiguredError`) | 503 |
+| Error                                                                  | Status |
+| ---------------------------------------------------------------------- | ------ |
+| `NotAPdfError`                                                         | 400    |
+| `CorruptPdfError`                                                      | 422    |
+| `GoldenSetNotFoundError`                                               | 404    |
+| `GoldenSetValidationError`                                             | 422    |
+| `MetricUndefinedError`                                                 | 422    |
+| `NoContextError`                                                       | 422    |
+| `DocumentNotFoundError`, `PageOutOfRangeError`, `EvalRunNotFoundError` | 404    |
+| `GenerationError` (including `GeneratorNotConfiguredError`)            | 503    |
 
 Every body is `{"detail": "..."}` for a mapped domain error. FastAPI's own request-validation 422
 keeps its standard `detail` list shape. A `RuntimeError` escaping an eval run is treated by
@@ -327,11 +331,11 @@ than a 500.
 Each model-backed component is a runtime-checkable protocol with a deterministic fake, and the app
 takes the implementation as an argument:
 
-| Protocol | Production implementation | Test double |
-| --- | --- | --- |
-| `ingest/embedding.Embedder` | `SentenceTransformerEmbedder` (torch imported inside `_load_model`, first call only) | `FakeEmbedder` (SHA-256-seeded vectors) |
-| `generation/base.Generator` | `OllamaGenerator` (default), `CloudGenerator` (opt-in) | `FakeGenerator`, `httpx.MockTransport` for the real clients |
-| `evals/scorer.EntailmentScorer` | `LocalEntailmentScorer` (NLI cache-only, lexical fallback) | `FakeEntailmentScorer` |
+| Protocol                        | Production implementation                                                            | Test double                                                 |
+| ------------------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
+| `ingest/embedding.Embedder`     | `SentenceTransformerEmbedder` (torch imported inside `_load_model`, first call only) | `FakeEmbedder` (SHA-256-seeded vectors)                     |
+| `generation/base.Generator`     | `OllamaGenerator` (default), `CloudGenerator` (opt-in)                               | `FakeGenerator`, `httpx.MockTransport` for the real clients |
+| `evals/scorer.EntailmentScorer` | `LocalEntailmentScorer` (NLI cache-only, lexical fallback)                           | `FakeEntailmentScorer`                                      |
 
 Because `create_app(settings, embedder=…, generator=…, scorer=…)` injects them, integration tests
 exercise the real routes and services with fakes, against a temp data directory, with no network.
@@ -353,6 +357,7 @@ These are architectural choices, not defects:
 
 Open defects that a live run of v0.1.0 exposed are fixed: the app applies its Alembic migrations on
 startup (so a fresh install needs no manual step), and `uvicorn` is a declared backend dependency.
-The remaining quality gap — the frontend has no stylesheet, so the UI is unstyled — is listed with
-its workaround in the README's [Known gaps](../README.md#known-gaps) and scheduled for T21. The built
-frontend not being served by the API is a separate v1 limitation, described in section 2.
+The frontend styling gap is fixed as well: the UI now follows the supplied editorial design system,
+with local fonts, source-first citation treatment, measured eval scores and responsive reading
+layouts. See the README's [Frontend styling](../README.md#frontend-styling). The built frontend not
+being served by the API is a separate v1 limitation, described in section 2.

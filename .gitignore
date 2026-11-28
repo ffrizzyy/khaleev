@@ -35,6 +35,7 @@ temp/
 
 # local application data (SQLite file, PDFs, vector index, golden sets)
 /data/
+/backend/data/
 
 # os and editors
 .DS_Store

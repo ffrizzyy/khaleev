@@ -2,12 +2,10 @@
  * The document library list (F2): title, page count, ingest date, a select
  * control that makes one document the Q&A target, and a guarded delete.
  *
- * T23 rebuilds the list as R1's card row: one `<ul>` of `<li>` document cards
- * (list semantics unchanged, because the page tests count document rows), each
- * with a white circle icon chip, a two-line title, a meta row and its actions.
- * R1's overflow "…" control and progress track are omitted: the API exposes no
- * per-document menu and no per-document progress, so there is nothing real to
- * put in them.
+ * The list is a ruled index: one `<ul>` of `<li>` document rows (list semantics
+ * unchanged, because the page tests count rows), each with a compact document
+ * icon, title, metadata row and actions. The API exposes no per-document menu
+ * or progress state, so neither is invented here.
  *
  * Deletion is the only destructive action in the app (it also removes chunks,
  * the vector index, the golden set and the eval history), so it is never a
@@ -137,16 +135,18 @@ export function DocumentList({
                       </time>
                     </p>
                   </div>
-                  {isSelected ? <p className="doc-card__badge">Selected for Q&amp;A</p> : null}
                 </div>
                 <div className="doc-card__actions">
                   <button
                     className="button doc-card__action"
                     type="button"
+                    aria-label={
+                      isSelected ? `Selected: ${document.title}` : `Select ${document.title}`
+                    }
                     aria-pressed={isSelected}
                     onClick={() => onSelect(document)}
                   >
-                    {isSelected ? `Selected: ${document.title}` : `Select ${document.title}`}
+                    {isSelected ? "Selected" : "Select"}
                   </button>
                   {isConfirming ? (
                     <div
@@ -155,24 +155,26 @@ export function DocumentList({
                       aria-label={`Confirm deletion of ${document.title}`}
                     >
                       <p className="confirm__text">
-                        Delete "{document.title}" and all of its eval history? This cannot be
+                        Delete &quot;{document.title}&quot; and its eval history? This cannot be
                         undone.
                       </p>
                       <button
                         className="button button--danger"
                         type="button"
+                        aria-label={`Confirm delete ${document.title}`}
                         disabled={isDeleting}
                         onClick={() => void confirmDelete(document)}
                       >
-                        Confirm delete {document.title}
+                        Delete
                       </button>
                       <button
                         className="button"
                         type="button"
+                        aria-label={`Cancel delete ${document.title}`}
                         disabled={isDeleting}
                         onClick={cancelConfirming}
                       >
-                        Cancel delete {document.title}
+                        Cancel
                       </button>
                       {isDeleting ? (
                         <p className="status" role="status">
@@ -184,9 +186,10 @@ export function DocumentList({
                     <button
                       className="button doc-card__action"
                       type="button"
+                      aria-label={`Delete ${document.title}`}
                       onClick={() => startConfirming(document)}
                     >
-                      Delete {document.title}
+                      Delete
                     </button>
                   )}
                 </div>

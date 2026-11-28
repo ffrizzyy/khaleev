@@ -1,10 +1,9 @@
 /**
- * Layout coverage for the T24 Eval dashboard: the two headline metrics, the
- * stacked run cards and the two-column placement of the run form and the
- * golden set.
+ * Layout coverage for the Eval dashboard: the compact run toolbar, the two
+ * headline metrics, the stacked run cards and the two-column golden set.
  *
  * Structure, roles and text only — never a class name. Document order is what
- * makes the R1 columns stack correctly below 1280px, so the assertions compare
+ * makes the columns stack correctly below 1024px, so the assertions compare
  * node positions; element kinds (span/paragraph/list item) are asserted where
  * the requirement is that a cue is text and a list stays a list of runs.
  */
@@ -158,7 +157,7 @@ afterEach(() => {
 });
 
 describe("Eval dashboard layout", () => {
-  it("orders the metrics and the history before the run form and the golden set", async () => {
+  it("orders the run toolbar before the metrics, history and golden set", async () => {
     const latest = runSummary({ id: 2, k: 10, config: { ...baseConfig, k: 10 } });
     const older = runSummary({ id: 1, k: 5, flagged: true, comparable: false });
     selectDocument(paper);
@@ -170,11 +169,9 @@ describe("Eval dashboard layout", () => {
     const runForm = screen.getByRole("region", { name: "Run an evaluation" });
     const golden = await screen.findByRole("region", { name: "Golden set" });
 
-    // Left column: metrics, then history. Right column: the run form, then the
-    // golden set. DOM order is what the responsive stacking follows.
+    expect(precedes(runForm, latestRegion)).toBe(true);
     expect(precedes(latestRegion, history)).toBe(true);
-    expect(precedes(history, runForm)).toBe(true);
-    expect(precedes(runForm, golden)).toBe(true);
+    expect(precedes(history, golden)).toBe(true);
   });
 
   it("presents both metrics as labelled values of one definition list in the latest run", async () => {
@@ -187,6 +184,9 @@ describe("Eval dashboard layout", () => {
     expect(within(latest).getByText("0.6667 (66.67%)").closest("dl")).not.toBeNull();
     expect(within(latest).getByText("Answer faithfulness")).toBeInTheDocument();
     expect(within(latest).getByText("0.5000 (50.00%)").closest("dl")).not.toBeNull();
+    expect(within(latest).getByText("1 question")).toBeInTheDocument();
+    expect(within(latest).getByText("1 answer")).toBeInTheDocument();
+    expect(within(latest).getByText("2026-05-02 10:00:00")).toBeInTheDocument();
   });
 
   it("keeps two runs in the history list while each run carries tag pills and a meta row", async () => {
@@ -295,9 +295,7 @@ describe("Eval dashboard layout", () => {
     // One short sentence, then the existing link — no second sentence saying
     // the same thing again.
     expect(
-      within(panel as HTMLElement).getByText(
-        "Add an entry to a document's golden set and run an evaluation from here.",
-      ),
+      within(panel as HTMLElement).getByText("Select a document in the Library."),
     ).toBeInTheDocument();
     expect(
       within(panel as HTMLElement).queryByText(/first pick the document you want to evaluate/i),
@@ -373,7 +371,7 @@ describe("Eval dashboard layout", () => {
     expect(
       await screen.findByText(/could not load the evaluation history: database unavailable/i),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Retry loading the eval dashboard" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();
     expect(screen.queryByText("No document selected")).not.toBeInTheDocument();
   });
 

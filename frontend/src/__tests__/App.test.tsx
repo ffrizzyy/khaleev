@@ -17,7 +17,9 @@ describe("App", () => {
   it("states the page-cited answer promise", () => {
     render(<App />);
 
-    expect(screen.getByText(/page-cited answers/i)).toBeInTheDocument();
+    expect(
+      screen.getByText("Ask your PDFs. Check every answer against the page."),
+    ).toBeInTheDocument();
   });
 
   it("links to the three routes of the app shell", () => {

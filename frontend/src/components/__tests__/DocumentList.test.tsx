@@ -65,7 +65,10 @@ describe("DocumentList", () => {
     const rows = screen.getAllByRole("listitem");
     expect(rows[0]).toHaveAttribute("aria-current", "true");
     expect(rows[1]).not.toHaveAttribute("aria-current");
-    expect(screen.getByText("Selected for Q&A")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Selected: First.pdf" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
 
     await user.click(screen.getByRole("button", { name: "Select Second.pdf" }));
 

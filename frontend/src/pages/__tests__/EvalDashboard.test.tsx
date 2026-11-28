@@ -145,8 +145,8 @@ describe("EvalDashboard", () => {
 
     renderDashboard();
 
-    expect(await screen.findByText(/no evaluation runs yet/i)).toBeInTheDocument();
-    expect(screen.getByText(/to get a first run/i)).toBeInTheDocument();
+    expect(await screen.findByText("No runs yet")).toBeInTheDocument();
+    expect(screen.getByText("Add a golden-set entry, then run an evaluation.")).toBeInTheDocument();
     expect(screen.getByLabelText("k")).toHaveValue(5);
     expect(screen.getByRole("button", { name: "Run evaluation" })).toBeInTheDocument();
     expect(requestedUrls()).toEqual([
@@ -181,7 +181,7 @@ describe("EvalDashboard", () => {
     const user = userEvent.setup();
     renderDashboard();
 
-    await screen.findByText(/no evaluation runs yet/i);
+    await screen.findByText("No runs yet");
     await user.clear(screen.getByLabelText("k"));
     await user.type(screen.getByLabelText("k"), "7");
     await user.click(screen.getByRole("button", { name: "Run evaluation" }));
@@ -368,7 +368,7 @@ describe("EvalDashboard", () => {
     const user = userEvent.setup();
     renderDashboard();
 
-    await screen.findByText(/no evaluation runs yet/i);
+    await screen.findByText("No runs yet");
     await user.click(screen.getByRole("button", { name: "Run evaluation" }));
 
     const alert = await screen.findByText(/could not start the evaluation/i);

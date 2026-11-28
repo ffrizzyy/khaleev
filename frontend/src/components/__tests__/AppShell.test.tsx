@@ -1,8 +1,6 @@
 /**
- * The shell after T25: the inset panel, the Primary icon rail and the content
- * area. The top bar (pill search, the two circular icon links, the avatar) is
- * removed by locked intent 17, so these tests assert the rail's exact contract
- * and that nothing top-bar-shaped remains.
+ * The editorial shell: the supplied wordmark, the Primary navigation rail and
+ * the page's reading area. The old top bar stays absent.
  *
  * Structure, roles and text only — never a class name. The search field lives
  * on the Library page now, so its behaviour is covered by
@@ -61,9 +59,12 @@ describe("AppShell", () => {
     render(<App />);
 
     const nav = screen.getByRole("navigation", { name: "Primary" });
-    const library = within(nav).getByRole("link", { name: "Library" });
-    expect(library).toHaveAttribute("href", "/");
-    expect(library).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("img", { name: "Khaleev" })).toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: "Library" })).toHaveAttribute("href", "/");
+    expect(within(nav).getByRole("link", { name: "Library" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
     expect(within(nav).getByRole("link", { name: "Chat" })).toHaveAttribute("href", "/chat");
     expect(within(nav).getByRole("link", { name: "Eval dashboard" })).toHaveAttribute(
       "href",

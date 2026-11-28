@@ -1,24 +1,20 @@
 /**
- * The Chat page (F3, AC2) in R1's card language (T24).
+ * The Chat page (F3, AC2) in the editorial reading layout.
  *
- * Above the grid, a slim document context strip carries the selected
- * document's name, its page count and a route back to the Library. Below it the
- * page splits into R1's two columns: the question form, the answer and the
- * citation list are cards in the left column, and the cited page viewer is a
- * card in the right column — so at stacked widths it follows the answer.
+ * A slim document context strip names the selected document and links back to
+ * the Library. The question form, answer and citations share the main reading
+ * column; opening a citation adds the page viewer beside them on wide screens
+ * and below them on narrow screens.
  *
- * Behaviour is unchanged from T12: with no selection the page explains how to
- * pick a document and renders no form (so no request can be fired against
- * nothing); with a selection it names the document and scopes the panel to it
- * (Locked intent #3 — one selected document per question). The open viewer is
- * stored as the document id plus the page, and rendered only while that id is
- * still the selected document.
+ * Behaviour is unchanged: with no selection the page explains how to pick a
+ * document and renders no form, so no request can fire against nothing. The
+ * open viewer is stored as the document id plus the page, and rendered only
+ * while that id is still selected.
  *
  * A persisted selection can outlive its document. The page re-checks it on
  * mount against the list the Library already loaded, so a deleted document
- * falls straight to the plain empty state instead of a "Questioning {title}"
- * strip (Locked intent #17, the stale-selection rule). That check reads module
- * state only and issues no request.
+ * falls straight to the plain empty state before its stale title can paint.
+ * That check reads module state only and issues no request.
  */
 
 import { useCallback, useLayoutEffect, useState } from "react";
@@ -42,7 +38,7 @@ export function Chat(): ReactElement {
 
   // The persisted id can outlive its document. Re-check it against the list the
   // app already loaded (the Library records it) so a deleted document shows the
-  // plain empty state instead of a confident "Questioning <title>" strip. This
+  // plain empty state instead of a confident stale-title strip. This
   // reads module state only: it mints no request, which the page's tests pin.
   // It is a layout effect, not a plain effect: a layout effect runs before the
   // browser paints, so the discard is committed before the stale title could be
@@ -72,13 +68,10 @@ export function Chat(): ReactElement {
             Chat
           </h2>
         </header>
-        <p className="page__lede">
-          No document selected yet. Open the Library, pick the document you want to question, then
-          come back here to ask about it.
-        </p>
+        <p className="page__lede">No document selected. Choose one in the Library.</p>
         <p className="page__action">
           <Link className="text-link" to="/">
-            Go to the Library to pick a document
+            Open Library
           </Link>
         </p>
       </section>
@@ -98,18 +91,14 @@ export function Chat(): ReactElement {
 
       <section className="context-strip" aria-label="Selected document">
         <div className="context-strip__copy">
-          <h3 className="context-strip__title">Questioning {selected.title}</h3>
+          <h3 className="context-strip__title">{selected.title}</h3>
           <p className="context-strip__meta">
             {selected.page_count} {selected.page_count === 1 ? "page" : "pages"}
-          </p>
-          <p className="context-strip__lede">
-            Answers cite the pages they were drawn from, and selecting a citation opens that page
-            below.
           </p>
         </div>
         <p className="context-strip__action">
           <Link className="text-link" to="/">
-            Back to the Library
+            Library
             <ArrowIcon className="text-link__icon" />
           </Link>
         </p>

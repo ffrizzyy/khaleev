@@ -1,5 +1,5 @@
 /**
- * One eval run as R1's stacked card (T24).
+ * One eval run as a ruled history card.
  *
  * The card follows the reference's anatomy without copying its content: a row
  * of two tag pills (`k = 5` and `Comparable` / `Not comparable`), a title with
@@ -127,7 +127,7 @@ export function EvalRunCard({
     >
       <div className="pill-row">
         <span className="pill">k = {run.k}</span>
-        <span className={run.flagged ? "pill pill--flagged" : "pill"}>
+        <span className={run.flagged ? "pill pill--flagged" : "pill pill--ok"}>
           {run.flagged ? "Not comparable" : "Comparable"}
         </span>
       </div>
@@ -160,23 +160,22 @@ export function EvalRunCard({
 
       {run.flagged ? (
         <p className="run-card__note run-card__note--flagged">{describeDifferences(run, latest)}</p>
-      ) : (
-        <p className="run-card__note">
-          Shares k, embedder, scorer and golden-set revision with the latest run.
-        </p>
-      )}
+      ) : null}
 
       <div className="run-card__footer">
         <button
           className="button"
           type="button"
+          aria-label={
+            expanded
+              ? `Hide per-entry results for run ${run.id}`
+              : `Show per-entry results for run ${run.id}`
+          }
           aria-expanded={expanded}
           aria-controls={detailId}
           onClick={() => void toggleDetails()}
         >
-          {expanded
-            ? `Hide per-entry results for run ${run.id}`
-            : `Show per-entry results for run ${run.id}`}
+          {expanded ? "Hide details" : "View details"}
         </button>
       </div>
 

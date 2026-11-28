@@ -1,10 +1,10 @@
 /**
- * Layout coverage for the T24 Chat page: the document context strip, the three
- * ask cards and the page viewer card.
+ * Layout coverage for the Chat page: document context, ask form, answer,
+ * citations and the page viewer.
  *
  * Structure, roles and text only — never a class name. Document order is the
- * property that makes the R1 columns stack correctly at narrow widths, so the
- * assertions below compare the nodes' positions instead of their styling.
+ * property that makes the reader and viewer stack correctly at narrow widths,
+ * so the assertions compare node positions instead of styling.
  */
 
 import { render, screen, within } from "@testing-library/react";
@@ -37,7 +37,7 @@ const other: Document = {
   created_at: "2026-03-04T08:00:00Z",
 };
 
-/** A realistic long title: no card may clip it or push its track wider. */
+/** A realistic long title: no row may clip it or widen the layout. */
 const longTitle =
   "International taxation of cross-border professional services and the late-filing " +
   "penalty regime for multinational partnerships, consolidated edition.pdf";
@@ -126,12 +126,12 @@ describe("Chat layout", () => {
     renderChat();
 
     const strip = screen.getByRole("region", { name: "Selected document" });
-    const title = within(strip).getByText(/questioning Paper\.pdf/i);
+    const title = within(strip).getByText("Paper.pdf");
     const pageCount = within(strip).getByText("8 pages");
 
     // Two distinct nodes: the title is never merged into the page count.
     expect(title).not.toBe(pageCount);
-    expect(title.textContent).toMatch(/questioning Paper\.pdf/i);
+    expect(title.textContent).toBe("Paper.pdf");
     expect(pageCount.textContent).toBe("8 pages");
   });
 
@@ -141,13 +141,10 @@ describe("Chat layout", () => {
     renderChat();
 
     const strip = screen.getByRole("region", { name: "Selected document" });
-    expect(within(strip).getByRole("link", { name: /back to the library/i })).toHaveAttribute(
-      "href",
-      "/",
-    );
+    expect(within(strip).getByRole("link", { name: /library/i })).toHaveAttribute("href", "/");
   });
 
-  it("renders the question form, the answer and the citations as three named cards before the viewer", async () => {
+  it("renders the question form, answer and citations as named regions before the viewer", async () => {
     selectDocument(paper);
     installAskApi();
     const user = userEvent.setup();
@@ -167,8 +164,8 @@ describe("Chat layout", () => {
     await user.click(within(citationCard).getByRole("button", { name: "Page 4" }));
 
     const viewer = await screen.findByRole("dialog", { name: "Page 4" });
-    // The viewer is its own card after the three ask cards, so stacking the
-    // columns at narrow widths puts it directly below the answer.
+    // The viewer follows the reading column, so stacked layouts put it directly
+    // below the citations.
     expect(precedes(citationCard, viewer)).toBe(true);
   });
 
@@ -195,7 +192,7 @@ describe("Chat layout", () => {
     expect(await screen.findByRole("dialog", { name: "Page 123" })).toBeInTheDocument();
   });
 
-  it("opens no viewer card until a citation is activated", () => {
+  it("opens no viewer until a citation is activated", () => {
     selectDocument(paper);
     installAskApi();
     renderChat();
@@ -220,7 +217,7 @@ describe("Chat layout", () => {
     expect(screen.getByRole("heading", { name: "Chat" })).toBeInTheDocument();
     expect(screen.getByText(/no document selected/i)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /library/i })).toHaveAttribute("href", "/");
-    expect(screen.queryByText(/questioning/i)).not.toBeInTheDocument();
+    expect(screen.queryByText("Paper.pdf")).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Selected document" })).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Question")).not.toBeInTheDocument();
     // A deleted document is not an error, and reconciling never fetches the list.
@@ -238,7 +235,7 @@ describe("Chat layout", () => {
 
     expect(screen.getByText(/no document selected/i)).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Selected document" })).not.toBeInTheDocument();
-    expect(screen.queryByText(/questioning/i)).not.toBeInTheDocument();
+    expect(screen.queryByText("Paper.pdf")).not.toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

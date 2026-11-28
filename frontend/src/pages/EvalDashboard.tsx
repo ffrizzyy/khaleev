@@ -89,6 +89,10 @@ function formatMetric(value: number): string {
   return `${value.toFixed(4)} (${(value * 100).toFixed(2)}%)`;
 }
 
+function formatSampleSize(value: number, unit: "question" | "answer"): string {
+  return `${value} ${unit}${value === 1 ? "" : "s"}`;
+}
+
 function formatRunTimestamp(value: string): string {
   return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(value)
     ? value.slice(0, 19).replace("T", " ")
@@ -112,12 +116,10 @@ function NoDocument(): ReactElement {
       <h3 className="panel__title" id="no-document-heading">
         No document selected
       </h3>
-      <p className="panel__text">
-        Add an entry to a document&apos;s golden set and run an evaluation from here.
-      </p>
+      <p className="panel__text">Select a document in the Library.</p>
       <p className="page__action">
         <Link className="text-link" to="/">
-          Go to the Library to pick a document
+          Open Library
         </Link>
       </p>
     </section>
@@ -199,6 +201,12 @@ function EvaluationPanel({ document }: EvaluationPanelProps): ReactElement {
 
   const orderedHistory = history === null ? [] : newestFirst(history);
   const latest = orderedHistory.length > 0 ? orderedHistory[0] : null;
+  const latestSampleSize =
+    latest !== null &&
+    goldenSet !== null &&
+    latest.config.golden_set_revision === goldenSet.revision
+      ? goldenSet.entries.length
+      : null;
   const loadingHistory = history === null && historyError === null;
 
   async function runEvaluation(event: FormEvent<HTMLFormElement>): Promise<void> {
@@ -241,7 +249,44 @@ function EvaluationPanel({ document }: EvaluationPanelProps): ReactElement {
 
   return (
     <>
-      <p className="eval-subject">Evaluating {document.title}.</p>
+      <div className="eval-toolbar">
+        <p className="eval-subject">{document.title}</p>
+        <section className="run-control" aria-label="Run an evaluation" aria-busy={running}>
+          <form className="run-form" onSubmit={(event) => void runEvaluation(event)}>
+            <label className="field__label" htmlFor={kInputId}>
+              k
+            </label>
+            <input
+              className="field__number"
+              id={kInputId}
+              type="number"
+              min={1}
+              step={1}
+              inputMode="numeric"
+              value={kInput}
+              disabled={running}
+              aria-describedby={kHintId}
+              onChange={(event) => setKInput(event.currentTarget.value)}
+            />
+            <p className="visually-hidden" id={kHintId}>
+              Retrieved chunks per question.
+            </p>
+            <button className="button button--primary" type="submit" disabled={running}>
+              Run evaluation
+            </button>
+          </form>
+          {running ? (
+            <p className="status" role="status">
+              Running…
+            </p>
+          ) : null}
+          {runError !== null ? (
+            <p className="alert" role="alert">
+              {runError}
+            </p>
+          ) : null}
+        </section>
+      </div>
 
       <div className="page-grid page-grid--two">
         <div className="page-grid__main">
@@ -249,27 +294,23 @@ function EvaluationPanel({ document }: EvaluationPanelProps): ReactElement {
             <div className="notice" role="alert">
               <p className="notice__text">Could not load the evaluation history: {historyError}</p>
               <button className="button" type="button" onClick={retryLoad}>
-                Retry loading the eval dashboard
+                Retry
               </button>
             </div>
           ) : null}
 
           {loadingHistory ? (
             <p className="status" role="status">
-              Loading evaluation history…
+              Loading history…
             </p>
           ) : null}
 
           {history !== null && history.length === 0 ? (
             <section className="panel panel--empty" aria-labelledby="no-runs-heading">
               <h3 className="panel__title" id="no-runs-heading">
-                No evaluation runs yet
+                No runs yet
               </h3>
-              <p className="panel__text">
-                To get a first run, add at least one entry to this document&apos;s golden-set JSON
-                file (question, expected answer and at least one expected page), choose k above,
-                then select Run evaluation.
-              </p>
+              <p className="panel__text">Add a golden-set entry, then run an evaluation.</p>
             </section>
           ) : null}
 
@@ -280,23 +321,34 @@ function EvaluationPanel({ document }: EvaluationPanelProps): ReactElement {
                   Latest run
                 </h3>
                 <p className="latest-run__stamp">
-                  Run #{latest.id}, started{" "}
+                  Run #{latest.id} ·{" "}
                   <time dateTime={latest.created_at}>{formatRunTimestamp(latest.created_at)}</time>
                 </p>
               </div>
               <dl className="metrics">
                 <div className="metric">
                   <dt className="metric__label">Retrieval hit rate @ k={latest.k}</dt>
-                  <dd className="metric__value">{formatMetric(latest.hit_rate)}</dd>
+                  <dd className="metric__value">
+                    <span className="metric__number">{formatMetric(latest.hit_rate)}</span>
+                    <span className="metric__sample">
+                      {latestSampleSize === null
+                        ? "Sample size unavailable"
+                        : formatSampleSize(latestSampleSize, "question")}
+                    </span>
+                  </dd>
                 </div>
                 <div className="metric">
                   <dt className="metric__label">Answer faithfulness</dt>
-                  <dd className="metric__value">{formatMetric(latest.faithfulness)}</dd>
+                  <dd className="metric__value">
+                    <span className="metric__number">{formatMetric(latest.faithfulness)}</span>
+                    <span className="metric__sample">
+                      {latestSampleSize === null
+                        ? "Sample size unavailable"
+                        : formatSampleSize(latestSampleSize, "answer")}
+                    </span>
+                  </dd>
                 </div>
               </dl>
-              <p className="latest-run__meta">
-                These are the numbers every history row is compared with.
-              </p>
             </section>
           ) : null}
 
@@ -304,50 +356,6 @@ function EvaluationPanel({ document }: EvaluationPanelProps): ReactElement {
         </div>
 
         <div className="page-grid__side">
-          <section
-            className="panel panel--run"
-            aria-labelledby="run-eval-heading"
-            aria-busy={running}
-          >
-            <h3 className="panel__title" id="run-eval-heading">
-              Run an evaluation
-            </h3>
-            <form className="run-form" onSubmit={(event) => void runEvaluation(event)}>
-              <label className="field__label" htmlFor={kInputId}>
-                k
-              </label>
-              <input
-                className="field__number"
-                id={kInputId}
-                type="number"
-                min={1}
-                step={1}
-                inputMode="numeric"
-                value={kInput}
-                disabled={running}
-                aria-describedby={kHintId}
-                onChange={(event) => setKInput(event.currentTarget.value)}
-              />
-              <p className="field__hint" id={kHintId}>
-                k is the number of retrieved chunks per question. The run records the k it used, so
-                hit rates are only comparable at the same k.
-              </p>
-              <button className="button button--primary" type="submit" disabled={running}>
-                Run evaluation
-              </button>
-            </form>
-            {running ? (
-              <p className="status" role="status">
-                Running the evaluation…
-              </p>
-            ) : null}
-            {runError !== null ? (
-              <p className="alert" role="alert">
-                {runError}
-              </p>
-            ) : null}
-          </section>
-
           <GoldenSetView
             goldenSet={goldenSet}
             error={goldenError}
@@ -379,9 +387,6 @@ export function EvalDashboard(): ReactElement {
         <h2 className="page__title" id="evals-heading">
           Eval dashboard
         </h2>
-        <p className="page__lede">
-          Retrieval hit rate and answer faithfulness for each eval run, with history across runs.
-        </p>
       </header>
       {selected === null ? (
         <NoDocument />

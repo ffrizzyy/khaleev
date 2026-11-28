@@ -1,143 +1,126 @@
-/**
- * Khaleev design tokens — R2 palette, R1 scale (T23).
- *
- * One light theme only: `color-scheme: light`, no `prefers-color-scheme`
- * branch, no dark tokens. The palette is exactly R2's four colours plus white;
- * every other colour is a pale tint made by mixing an accent (or the ink) with
- * white, and tints are decorative only — never the sole carrier of meaning.
- *
- *     #F3F4F4  canvas and pale surfaces
- *     #FFFFFF  raised cards
- *     #2C2C2C  ink, dark pills and active nav
- *     #612D53  primary accent (active rail item, key buttons, focus)
- *     #853953  secondary accent (tags, highlights, pale tints)
- *
- * Contrast pairs (WCAG 2.1 relative-luminance formula)
- * ---------------------------------------------------
- * R2's four colour pairs, recomputed from the exact values:
- *     #2C2C2C ink on #F3F4F4 canvas ......................... 12.7:1 (12.67)
- *     #2C2C2C ink on #FFFFFF card ........................... 14.0:1 (13.97)
- *     #FFFFFF on #612D53 primary ............................ 10.5:1 (10.46)
- *     #FFFFFF on #853953 secondary ..........................  7.8:1 (7.76)
- *
- * The 13.6:1 R2 recorded for ink on white was a transcription error: the WCAG
- * formula gives 13.97:1, so the correct figure is recorded here as 14.0:1. The
- * other three recompute to the recorded values.
- *
- * Pairs introduced by the R1 shell and the Library cards (recomputed from the
- * values below, same formula):
- *     #612D53 primary on #F3F4F4 canvas .....................  9.5:1
- *     #853953 secondary on #F3F4F4 canvas ...................  7.0:1
- *     #2C2C2C ink on an 8% secondary tint ................... 12.3:1
- *     #2C2C2C ink on a 6% primary tint ...................... 12.6:1
- *     #6B6B6B muted (ink mixed 70% with white) on #FFFFFF ....  5.3:1
- *     #6B6B6B muted on #F3F4F4 canvas .......................  4.8:1
- *     #6B6B6B muted on an 8% secondary tint .................  4.7:1
- *     #6B6B6B muted on a 6% primary tint ....................  4.8:1
- *     #FFFFFF on #2C2C2C dark pill .......................... 14.0:1
- *     #612D53 primary on white (focus ring, tags) ........... 10.5:1
- *     #612D53 primary on canvas, where the focus ring sits ...  9.5:1
- *     #612D53 primary on an 8% secondary tint (tag pills) ...  9.2:1
- *     #612D53 primary on a 10% secondary tint (T24 flag cards)   8.9:1
- *     #853953 danger/report on #FFFFFF ......................  7.8:1
- *     #853953 danger on a 10% secondary tint ................  6.6:1 (6.62)
- *     #808080 boundary (ink mixed 60% with white) on white ...  3.9:1 (3.95)
- *     #808080 boundary on an 8% secondary tint ..............  3.5:1 (3.48)
- *
- * `--color-text-muted` was mixed at 65% in the first pass, which measured
- * 4.12:1 on the canvas and failed the floor; it is mixed at 70% now. The
- * hairline `--color-border` (10%, 1.2:1) is decorative: it only edges
- * non-interactive cards and dividers, never the boundary of a control.
- *
- * Floors: body text >= 4.5:1, interactive boundaries >= 3:1. The hairline
- * `--color-border` is decorative only and is never the sole boundary of an
- * interactive control; controls use `--color-border-strong`.
- */
+@font-face {
+  font-family: "Literata";
+  src: url("../assets/fonts/literata-latin-wght-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Public Sans";
+  src: url("../assets/fonts/public-sans-latin-wght-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Outfit";
+  src: url("../assets/fonts/outfit-latin-wght-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
 
 :root {
-  /* Light-only by design; keep native controls on the light palette. */
   color-scheme: light;
 
-  /* Colour ----------------------------------------------------------------- */
-  --color-canvas: #f3f4f4;
-  --color-surface: #ffffff;
-  --color-text: #2c2c2c;
-  --color-accent: #612d53;
-  --color-accent-secondary: #853953;
+  --paper: #f2f5f8;
+  --surface: #ffffff;
+  --ink: #172033;
+  --ink-2: #4a5568;
+  --line: #d5dce5;
+  --cite: #2f4fd8;
+  --cite-bg: #e6ebfc;
+  --mark: #ffe27a;
+  --ok: #0f7b5f;
+  --ok-bg: #ddf3ea;
+  --bad: #b3283d;
+  --bad-bg: #fbe3e7;
+
+  --color-canvas: var(--paper);
+  --color-surface: var(--surface);
+  --color-text: var(--ink);
+  --color-text-muted: var(--ink-2);
+  --color-accent: var(--cite);
   --color-on-accent: #ffffff;
+  --color-surface-muted: color-mix(in srgb, var(--paper) 55%, var(--surface));
+  --color-accent-soft: var(--cite-bg);
+  --color-accent-strong: color-mix(in srgb, var(--cite) 82%, var(--ink));
+  --color-danger: var(--bad);
+  --color-danger-soft: var(--bad-bg);
+  --color-success: var(--ok);
+  --color-success-soft: var(--ok-bg);
+  --color-mark: var(--mark);
+  --color-border: var(--line);
+  --color-border-strong: var(--ink-2);
+  --color-focus: var(--cite);
 
-  /* Derived surfaces and tints (decorative, all mixed with white). */
-  --color-surface-muted: color-mix(in srgb, #f3f4f4 72%, #ffffff);
-  --color-accent-soft: color-mix(in srgb, var(--color-accent-secondary) 10%, #ffffff);
-  --color-accent-tint: color-mix(in srgb, var(--color-accent-secondary) 8%, #ffffff);
-  --color-accent-tint-2: color-mix(in srgb, var(--color-accent) 6%, #ffffff);
-  --color-accent-strong: color-mix(in srgb, var(--color-accent) 82%, var(--color-text));
-  --color-text-muted: color-mix(in srgb, var(--color-text) 70%, #ffffff);
-  --color-danger: var(--color-accent-secondary);
-  --color-danger-soft: color-mix(in srgb, var(--color-accent-secondary) 10%, #ffffff);
-  --color-border: color-mix(in srgb, var(--color-text) 10%, #ffffff);
-  --color-border-strong: color-mix(in srgb, var(--color-text) 60%, #ffffff);
-  --color-focus: var(--color-accent);
+  --font-serif: "Literata", Georgia, "Times New Roman", serif;
+  --font-sans: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-brand: "Outfit", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
 
-  /* Type ------------------------------------------------------------------- */
-  /* The existing system stack: one sans family, nothing downloaded. */
-  --font-sans:
-    "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
-  --font-mono:
-    ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.8125rem;
+  --text-md: 0.9375rem;
+  --text-lg: 1.0625rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 2.5rem;
+  --text-card: 1.125rem;
+  --text-metric: clamp(2rem, 1.6rem + 1.6vw, 2.5rem);
 
-  --text-xs: 0.75rem; /* 12px: meta, tags, badges */
-  --text-sm: 0.8125rem; /* 13px: secondary body */
-  --text-md: 0.875rem; /* 14px: body */
-  --text-lg: 1rem; /* 16px: card titles */
-  --text-xl: 1.1875rem; /* 19px: section headings */
-  --text-2xl: 1.5rem; /* 24px: page headings */
-  --text-3xl: 1.75rem; /* 28px: the product name (visually hidden) */
-  --text-hero: 1.375rem; /* 22px: hero headline */
-  --text-card: var(--text-lg);
-  --text-section: var(--text-xl);
-  /* Metric values are the largest thing on the page. */
-  --text-metric: clamp(1.75rem, 1.35rem + 1.2vw, 2.5rem);
+  --leading-tight: 1.1;
+  --leading-snug: 1.3;
+  --leading-normal: 1.5333;
+  --leading-answer: 1.7059;
+  --leading-page: 1.7333;
 
-  --leading-tight: 1.2;
-  --leading-snug: 1.4;
-  --leading-normal: 1.6;
+  --reading-measure: 62ch;
 
-  --measure: 68ch;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2.5rem;
+  --space-7: 3.5rem;
 
-  /* Spacing rhythm: one 4px-derived step set, used everywhere ---------------- */
-  --space-1: 0.25rem; /* 4px */
-  --space-2: 0.5rem; /* 8px */
-  --space-3: 0.75rem; /* 12px */
-  --space-4: 1rem; /* 16px */
-  --space-5: 1.5rem; /* 24px */
-  --space-6: 2rem; /* 32px */
-  --space-7: 3rem; /* 48px */
-  --space-8: 4rem; /* 64px */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.875rem;
+  --radius-card: var(--radius-lg);
+  --radius-rail: var(--radius-sm);
 
-  /* Radius ----------------------------------------------------------------- */
-  --radius-sm: 0.5rem;
-  --radius-md: 0.75rem;
-  --radius-lg: 1rem;
-  --radius-card: 1rem; /* 16px: document and side cards */
-  --radius-card-lg: 1.25rem; /* 20px: hero banner */
-  --radius-frame: 1.75rem; /* 28px: the inset panel */
-  --radius-rail: 0.625rem; /* 10px: the active rail square */
-  --radius-pill: 999px;
-
-  /* Exactly one soft shadow layer, on the frame only. ---------------------- */
-  --shadow-frame: 0 18px 40px -24px rgba(44, 44, 44, 0.28);
-
-  /* Focus ring: always visible, never removed without a replacement. -------- */
   --focus-ring-width: 3px;
   --focus-ring-offset: 2px;
 
-  /* Layout ----------------------------------------------------------------- */
-  --content-max: 80rem;
-  --rail-width: 4.5rem; /* 72px */
-  --grid-gap: 1.5rem; /* 24px */
-  --tap-target: 2.5rem; /* 40px */
+  --content-max: 76rem;
+  --rail-width: 11rem;
+  --grid-gap: 1.5rem;
+  --tap-target: 2.75rem;
 
-  /* Motion: one colour fade, only when motion is welcome. ------------------ */
-  --transition-fast: 120ms ease-out;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --transition-fast: 160ms var(--ease-out);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --paper: #0f1420;
+    --surface: #171e2e;
+    --ink: #e8ecf4;
+    --ink-2: #a3aec2;
+    --line: #2b3550;
+    --cite: #8fa6ff;
+    --cite-bg: #232c52;
+    --mark: #5c4b0e;
+    --ok: #4fd1a5;
+    --ok-bg: #123a2f;
+    --bad: #ff8fa0;
+    --bad-bg: #431b24;
+    --color-on-accent: #0f1420;
+  }
 }

@@ -88,8 +88,7 @@ export function GoldenSetView({
         Golden set
       </h3>
       <p className="panel__text">
-        Read-only. This curated set is what every evaluation scores against. Revision{" "}
-        <code className="code-inline">{goldenSet.revision}</code>.
+        Read-only &middot; <code className="code-inline">{goldenSet.revision}</code>
       </p>
       {goldenSet.entries.length === 0 ? (
         <p className="empty-state">No golden entries yet. {ADD_ENTRY_GUIDANCE}</p>

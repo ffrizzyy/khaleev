@@ -1,24 +1,19 @@
-/**
- * Responsive layer (T23). Mobile-first: the defaults in `base.css` and
- * `components.css` are the 360px layout, and the two breakpoints below widen it.
- *
- * Nothing here sets a page height or hides overflow, so the page always scrolls
- * naturally and never sideways: wide content reflows, wraps or gets its own
- * contained scroll area instead.
- */
-
-/* Small screens: 360px --------------------------------------------------- */
-
 @media (max-width: 47.99rem) {
+  .rail {
+    position: sticky;
+    top: 0;
+  }
+
+  .app-main {
+    padding: var(--space-5) var(--space-4) var(--space-7);
+  }
+
   .page {
-    gap: var(--space-4);
+    gap: var(--space-5);
   }
 
-  .hero {
-    padding: var(--space-4);
-  }
-
-  .panel {
+  .panel,
+  .page-viewer {
     padding: var(--space-4);
   }
 
@@ -26,23 +21,6 @@
     padding: var(--space-5) var(--space-4);
   }
 
-  .panel--latest {
-    padding-inline: var(--space-4);
-  }
-
-  .context-strip {
-    padding: var(--space-4);
-  }
-
-  .page-viewer {
-    padding: var(--space-4);
-  }
-
-  .metric {
-    padding: var(--space-3);
-  }
-
-  /* Actions take the full row so each one is an easy 44px tap. */
   .doc-card__action {
     flex: 1 1 100%;
   }
@@ -52,95 +30,138 @@
   }
 }
 
-/*
- * Phones: the search field takes its own row in the "Your documents" header, so
- * the typed value is never clipped against the section title.
- */
 @media (max-width: 29.99rem) {
+  .section-heading {
+    align-items: stretch;
+  }
+
   .search {
     flex-basis: 100%;
     max-width: none;
   }
+
+  .doc-card {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "icon"
+      "body"
+      "actions";
+  }
+
+  .doc-card__chip {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .run-card__title-row {
+    display: grid;
+  }
+
+  .run-card__hit {
+    justify-items: start;
+  }
 }
 
-/* Tablet and up: 768px --------------------------------------------------- */
-
 @media (min-width: 48rem) {
-  /*
-   * The R1 frame: the rail becomes a ~72px full-height column on the far left
-   * and the content area sits beside it. Below this width the rail is the
-   * horizontal strip defined in `base.css`.
-   */
   .app-frame {
     flex-direction: row;
     align-items: stretch;
-    margin: var(--space-5); /* ~24px inset from the viewport edges */
-    /* The inset grew to 24px, so the viewport allowance follows it. */
-    min-height: calc(100vh - var(--space-5) * 2);
-    min-height: calc(100dvh - var(--space-5) * 2);
   }
 
   .rail {
+    position: sticky;
+    top: 0;
     flex: 0 0 var(--rail-width);
     flex-direction: column;
-    align-items: center;
-    gap: var(--space-4);
-    padding: var(--space-5) var(--space-2) var(--space-4);
+    align-self: stretch;
+    gap: var(--space-5);
+    height: 100vh;
+    height: 100dvh;
+    padding: var(--space-5) var(--space-2);
+    border-block-end: 0;
+    border-inline-end: 1px solid var(--color-border);
   }
 
   .rail__links {
     flex-direction: column;
     gap: var(--space-2);
+    width: 100%;
+    margin-inline-start: 0;
+  }
+
+  .rail__brand {
+    justify-content: flex-start;
+    padding-inline: var(--space-3);
+  }
+
+  .rail__label {
+    display: inline;
+  }
+
+  .rail__link {
+    justify-content: flex-start;
+    width: 100%;
+    padding-inline: var(--space-3);
   }
 
   .app-main {
-    padding: var(--space-2) var(--space-5) var(--space-7);
+    padding: var(--space-6) var(--space-6) var(--space-7);
   }
 
-  .hero {
-    padding: var(--space-6) var(--space-5);
-  }
-
-  /* Document cards two across. */
-  .doc-grid {
+  .metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  /* Continuing pages (Chat, Eval dashboard). */
+  .metric {
+    padding: var(--space-4) 0;
+  }
+
+  .metric:first-child {
+    padding-inline-end: var(--space-5);
+  }
+
+  .metric + .metric {
+    padding-block-start: var(--space-4);
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--color-border);
+    padding-inline-start: var(--space-5);
+  }
+
+  .citation {
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-3) var(--space-4);
+  }
+
   .confirm > .button {
     width: auto;
     justify-self: start;
   }
+}
 
-  /* The two headline metrics sit side by side once there is room. */
-  .metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4);
+@media (min-width: 64rem) {
+  .page-grid--two {
+    grid-template-columns: minmax(0, 64fr) minmax(0, 36fr);
   }
 
-  /* A citation reads as a reference column beside its supporting quote. */
-  .citation {
-    grid-template-columns: max-content minmax(0, 1fr);
-    align-items: start;
-    gap: var(--space-2) var(--space-4);
+  .doc-card {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "icon body actions";
+  }
+
+  .doc-card__actions {
+    justify-content: flex-end;
+    max-width: 24rem;
+  }
+
+  .doc-card__action {
+    flex: 0 1 auto;
   }
 }
 
-/* Desktop and up: 1280px ------------------------------------------------- */
-
 @media (min-width: 80rem) {
-  /* The R1 two-column main grid: left ~65%, right ~35%, ~24px gap. */
-  .page-grid--two {
-    grid-template-columns: minmax(0, 65fr) minmax(0, 35fr);
-  }
-
-  /* The document cards are three across, now across the landing's full width. */
-  .doc-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
   .app-main {
-    padding-inline: var(--space-6);
+    padding-inline: var(--space-7);
   }
 
   .page {
@@ -148,14 +169,10 @@
   }
 
   .panel {
-    padding: var(--space-5);
+    padding: var(--space-6);
   }
 
   .panel--empty {
-    padding: var(--space-6) var(--space-5);
-  }
-
-  .metrics {
-    gap: var(--space-5);
+    padding: var(--space-6);
   }
 }

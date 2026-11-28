@@ -1,7 +1,7 @@
 /**
  * The minimal landing contract (T25, locked intent 17).
  *
- * The Library is upload + documents, nothing else: a simplified hero, the
+ * The Library is upload + documents, nothing else: a compact header, the
  * retained selection banner, the document list and — only when at least one
  * document exists — a client-side search field in the "Your documents" header.
  *
@@ -63,20 +63,14 @@ afterEach(() => {
 });
 
 describe("Library minimal landing", () => {
-  it("shows the simplified hero: headline, one supporting line and the Upload PDF control", async () => {
+  it("shows a short page promise and the Upload PDF control", async () => {
     installApi([]);
     render(<Library />);
 
     await screen.findByText(/no documents yet/i);
 
-    // `page-cited answers` stays one unbroken text node, and the headline no
-    // longer carries "and evaluation metrics".
-    const headline = screen.getByText(/page-cited answers/i);
-    expect(headline.textContent).toMatch(/page-cited answers/i);
-    expect(headline.textContent).not.toMatch(/evaluation metrics/i);
-
     expect(
-      screen.getByText("Upload a PDF, then pick the one document you want to question."),
+      screen.getByText("Ask your PDFs. Check every answer against the page."),
     ).toBeInTheDocument();
     expect(screen.getByLabelText<HTMLInputElement>("Upload PDF")).toBeInTheDocument();
   });
@@ -131,7 +125,7 @@ describe("Library minimal landing", () => {
     render(<Library />);
 
     // There is nothing to select, so the sentence would be noise: the page is
-    // hero, then the "Your documents" heading and its empty-state sentence.
+    // header, then the "Your documents" heading and its empty-state sentence.
     await screen.findByText(/no documents yet/i);
     expect(screen.queryByText(/no document selected for Q&A yet/i)).not.toBeInTheDocument();
   });

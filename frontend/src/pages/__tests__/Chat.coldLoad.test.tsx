@@ -5,7 +5,7 @@
  * `/chat` has no recorded document list in module state — only the ids the
  * previous visit persisted beside the selection. `Chat` re-checks the selection
  * against those ids in a layout effect, which React commits **before** the
- * browser paints, so the "Questioning {title}" strip is never shown for a frame
+ * browser paints, so the stale document title is never shown for a frame
  * and the plain empty state is what a cold load displays.
  *
  * The honest limit of this file: jsdom does not paint, and React Testing
@@ -71,15 +71,17 @@ describe("Chat on a cold load", () => {
     // ghost: the page's own reconcile call cleared this very module instance.
     expect(store.getSelectedDocument()).toBeNull();
     expect(screen.getByRole("heading", { name: "Chat" })).toBeInTheDocument();
-    expect(screen.getByText(/no document selected yet/i)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /go to the library/i })).toHaveAttribute("href", "/");
+    expect(
+      screen.getByText("No document selected. Choose one in the Library."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open Library" })).toHaveAttribute("href", "/");
 
     // The selected-document strip and the question form are not.
     expect(screen.queryByRole("region", { name: "Selected document" })).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Question")).not.toBeInTheDocument();
 
     // Nor is the ghost's title, in any case form, anywhere in the markup.
-    expect(screen.queryByText(/questioning/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(ghost.title)).not.toBeInTheDocument();
     const markup = container.innerHTML.toLowerCase();
     expect(markup).not.toContain("ghost report");
     expect(markup).not.toContain("ghost report.pdf");

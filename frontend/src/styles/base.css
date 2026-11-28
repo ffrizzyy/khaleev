@@ -1,13 +1,3 @@
-/**
- * Base layer: reset, global typography, the R1 frame/rail and the shared
- * controls (T23).
- *
- * The frame is normal document flow: no fixed height and no viewport unit on
- * `html`/`body`. Its `min-height` is a viewport calculation on the panel itself
- * (minus its own inset), so the panel reaches the bottom of the screen when the
- * page is short and the page still scrolls naturally when it is long.
- */
-
 *,
 *::before,
 *::after {
@@ -21,6 +11,7 @@ html {
 
 body {
   margin: 0;
+  min-width: 20rem;
   background-color: var(--color-canvas);
   color: var(--color-text);
   font-family: var(--font-sans);
@@ -28,8 +19,11 @@ body {
   line-height: var(--leading-normal);
 }
 
-/* Kept in the accessibility tree and focusable; used for the product name and
-   the labels of visually replaced controls. Never `display: none`. */
+#root {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -43,7 +37,6 @@ body {
   border: 0;
 }
 
-/* Headings come from the shared scale; levels are unchanged (h1–h6). */
 h1,
 h2,
 h3,
@@ -52,23 +45,25 @@ h5,
 h6 {
   margin: 0;
   color: var(--color-text);
+  font-family: var(--font-serif);
   font-weight: 600;
-  line-height: var(--leading-tight);
-  letter-spacing: -0.01em;
+  line-height: var(--leading-snug);
+  letter-spacing: -0.015em;
   text-wrap: balance;
 }
 
 h1 {
   font-size: var(--text-3xl);
-  letter-spacing: -0.02em;
+  line-height: var(--leading-tight);
 }
 
 h2 {
   font-size: var(--text-2xl);
+  line-height: 1.25;
 }
 
 h3 {
-  font-size: var(--text-section);
+  font-size: var(--text-xl);
 }
 
 h4 {
@@ -96,7 +91,10 @@ ol {
   padding-left: 0;
 }
 
-time {
+time,
+.metric__value,
+.run-card__metric,
+.run-card__hit-value {
   font-variant-numeric: tabular-nums;
 }
 
@@ -117,116 +115,83 @@ a {
   text-underline-offset: 0.18em;
 }
 
-a:hover {
-  color: var(--color-accent-strong);
-  text-decoration-thickness: 2px;
-}
-
-/*
- * One focus treatment for every interactive element, including the page viewer
- * (`[tabindex]`), which takes focus programmatically when it opens. The single
- * exception is the Library's search input: its ring is drawn on the pill wrapper
- * (`.search:focus-within`) instead of on the bare input, so the field reads as
- * one pill. That replacement is visible and uses the same tokens.
- */
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: var(--focus-ring-width) solid var(--color-focus);
   outline-offset: var(--focus-ring-offset);
 }
 
-/* The R1 frame ------------------------------------------------------------ */
-
 .app-frame {
-  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
-  /*
-   * The frame is the application window: it fills the viewport even when the
-   * page is short, and still grows with long content because this is a minimum,
-   * never a height. The frame's own inset margin is subtracted so the top and
-   * bottom edges sit the same distance from the viewport edge. `dvh` follows
-   * mobile browser chrome; the `vh` line before it is the fallback. Neither
-   * `html` nor `body` is given a height.
-   */
-  min-height: calc(100vh - var(--space-4) * 2);
-  min-height: calc(100dvh - var(--space-4) * 2);
-  margin: var(--space-4);
-  border-radius: var(--radius-frame);
-  background-color: var(--color-surface);
-  box-shadow: var(--shadow-frame);
-  overflow: hidden;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: var(--color-canvas);
 }
 
-/* The rail: a horizontal strip at small widths, a ~72px column above 768px. */
 .rail {
+  position: relative;
+  z-index: 10;
   display: flex;
-  flex-direction: row;
   flex: 0 0 auto;
   align-items: center;
   gap: var(--space-4);
   min-width: 0;
   padding: var(--space-3) var(--space-4);
+  border-block-end: 1px solid var(--color-border);
+  background-color: var(--color-canvas);
 }
 
 .rail__brand {
-  display: grid;
+  display: inline-flex;
   flex: 0 0 auto;
-  place-items: center;
-  width: var(--tap-target);
-  height: var(--tap-target);
-  color: var(--color-accent);
-}
-
-.rail__brand-glyph {
-  width: 1.75rem;
-  height: 1.75rem;
+  align-items: center;
+  min-height: var(--tap-target);
+  color: var(--color-text);
 }
 
 .rail__links {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+.rail__label {
+  display: none;
 }
 
 .rail__link {
-  display: grid;
+  display: inline-flex;
   flex: 0 0 auto;
-  place-items: center;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
   width: var(--tap-target);
   height: var(--tap-target);
+  padding: 0;
+  border: 1px solid transparent;
   border-radius: var(--radius-rail);
-  color: var(--color-text);
+  color: var(--color-text-muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 600;
   text-decoration: none;
 }
 
-.rail__link:hover {
-  background-color: var(--color-accent-tint);
-  color: var(--color-accent);
-}
-
-/*
- * The active destination changes shape as well as colour: a filled rounded
- * square with a white glyph, while the inactive entries are glyph-only. Hue is
- * never the only signal (WCAG 1.4.1).
- */
 .rail__link[aria-current="page"] {
+  border-color: var(--color-accent);
   background-color: var(--color-accent);
   color: var(--color-on-accent);
 }
 
-.rail__link[aria-current="page"]:hover {
-  background-color: var(--color-accent-strong);
-  color: var(--color-on-accent);
-}
-
 .app-main {
-  flex: 1 1 auto;
+  width: 100%;
+  max-width: var(--content-max);
   min-width: 0;
-  padding: var(--space-2) var(--space-4) var(--space-6);
+  margin-inline: auto;
+  padding: var(--space-6) var(--space-4) var(--space-7);
 }
-
-/* Shared controls -------------------------------------------------------- */
 
 .button {
   display: inline-flex;
@@ -236,19 +201,19 @@ a:hover {
   min-height: var(--tap-target);
   padding: var(--space-2) var(--space-4);
   border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-md);
   background-color: var(--color-surface);
   color: var(--color-text);
   font: inherit;
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
   font-weight: 600;
+  line-height: 1.2;
   text-align: center;
   cursor: pointer;
 }
 
-.button:hover:not(:disabled) {
-  border-color: var(--color-accent);
-  background-color: var(--color-accent-tint);
+.button:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .button:disabled {
@@ -264,26 +229,10 @@ a:hover {
   color: var(--color-on-accent);
 }
 
-.button--primary:hover:not(:disabled) {
-  border-color: var(--color-accent-strong);
-  background-color: var(--color-accent-strong);
-}
-
-.button--primary:disabled {
-  border-color: var(--color-accent-strong);
-  background-color: var(--color-accent-strong);
-  color: var(--color-on-accent);
-}
-
 .button--danger {
   border-color: var(--color-danger);
   background-color: var(--color-surface);
   color: var(--color-danger);
-}
-
-.button--danger:hover:not(:disabled) {
-  background-color: var(--color-danger);
-  color: var(--color-on-accent);
 }
 
 .field__label {
@@ -308,17 +257,8 @@ a:hover {
 
 .field__number {
   max-width: 7rem;
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
-
-.field__hint {
-  max-width: var(--measure);
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-}
-
-/* Feedback --------------------------------------------------------------- */
 
 .status {
   color: var(--color-text-muted);
@@ -330,14 +270,14 @@ a:hover {
 }
 
 .status--success {
-  color: var(--color-accent);
+  color: var(--color-success);
 }
 
 .alert {
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--color-danger);
   border-inline-start-width: 4px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background-color: var(--color-danger-soft);
   color: var(--color-danger);
   font-size: var(--text-sm);
@@ -350,7 +290,7 @@ a:hover {
   padding: var(--space-4);
   border: 1px solid var(--color-danger);
   border-inline-start-width: 4px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background-color: var(--color-danger-soft);
   color: var(--color-danger);
 }
@@ -360,8 +300,9 @@ a:hover {
 }
 
 .empty-state {
+  max-width: var(--reading-measure);
   color: var(--color-text-muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
 }
 
 .text-link {
@@ -378,15 +319,54 @@ a:hover {
   height: 1rem;
 }
 
-/* Motion: only when the reader has not asked for reduced motion. */
+@media (hover: hover) and (pointer: fine) {
+  a:hover {
+    color: var(--color-accent-strong);
+    text-decoration-thickness: 2px;
+  }
+
+  .rail__link:hover {
+    background-color: var(--color-accent-soft);
+    color: var(--color-accent);
+  }
+
+  .rail__link[aria-current="page"]:hover {
+    background-color: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .button:hover:not(:disabled) {
+    border-color: var(--color-accent);
+    background-color: var(--color-accent-soft);
+    color: var(--color-accent);
+  }
+
+  .button--primary:hover:not(:disabled) {
+    border-color: var(--color-accent-strong);
+    background-color: var(--color-accent-strong);
+    color: var(--color-on-accent);
+  }
+
+  .button--danger:hover:not(:disabled) {
+    background-color: var(--color-danger);
+    color: var(--color-on-accent);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .button,
+  a,
   .rail__link,
-  .text-link,
-  a {
+  .button {
     transition:
+      color var(--transition-fast),
       background-color var(--transition-fast),
       border-color var(--transition-fast),
-      color var(--transition-fast);
+      transform var(--transition-fast);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button:active:not(:disabled) {
+    transform: none;
   }
 }

@@ -169,10 +169,10 @@ Tests never trigger this download (see [The offline test guarantee](#the-offline
 Three model-backed steps exist, and all of them are one-time setup events outside the test suite
 (SPEC assumption A6):
 
-| What | When it is fetched | Command |
-| --- | --- | --- |
-| Embedding model `all-MiniLM-L6-v2` | First call that embeds text: your first upload (chunk embedding) or first query. Downloads into the Hugging Face cache. | `cd backend && uv run python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2')"` |
-| Ollama answer model `llama3.1:8b` | Explicitly, by you. The app never pulls a model. | `ollama pull llama3.1:8b` |
+| What                                                                 | When it is fetched                                                                                                                                                                            | Command                                                                                                                               |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Embedding model `all-MiniLM-L6-v2`                                   | First call that embeds text: your first upload (chunk embedding) or first query. Downloads into the Hugging Face cache.                                                                       | `cd backend && uv run python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2')"`     |
+| Ollama answer model `llama3.1:8b`                                    | Explicitly, by you. The app never pulls a model.                                                                                                                                              | `ollama pull llama3.1:8b`                                                                                                             |
 | Entailment model `cross-encoder/nli-deberta-v3-small` (**optional**) | Never downloaded implicitly. The scorer loads it with `local_files_only=True`; if it is missing it falls back to keyword overlap. Pre-download it only if you want model-backed faithfulness. | `cd backend && uv run python -c "from sentence_transformers import CrossEncoder; CrossEncoder('cross-encoder/nli-deberta-v3-small')"` |
 
 Consequences worth knowing:
@@ -188,20 +188,20 @@ Consequences worth knowing:
 
 All commands are the repository's real commands; run each from the directory shown.
 
-| Purpose | Command | Working directory |
-| --- | --- | --- |
-| Install backend deps | `uv sync` | `backend/` |
-| Run the API | `uv run uvicorn khaleev.app:app --reload --port 8000` | `backend/` |
-| Backend tests | `uv run pytest` (add `-q` for less output) | `backend/` |
-| Backend lint | `uv run ruff check .` | `backend/` |
-| Install frontend deps | `npm install` | `frontend/` |
-| Frontend dev server (port 5173, proxies `/api` → 8000) | `npm run dev` | `frontend/` |
-| Frontend type-check + production build | `npm run build` | `frontend/` |
-| Frontend tests (single run, non-interactive) | `npm test -- --run` | `frontend/` |
-| Frontend tests (watch mode) | `npm test` | `frontend/` |
-| Frontend lint | `npm run lint` | `frontend/` |
-| Frontend formatting | `npm run format` / `npm run format:check` | `frontend/` |
-| Preview a built frontend | `npm run preview` | `frontend/` |
+| Purpose                                                | Command                                               | Working directory |
+| ------------------------------------------------------ | ----------------------------------------------------- | ----------------- |
+| Install backend deps                                   | `uv sync`                                             | `backend/`        |
+| Run the API                                            | `uv run uvicorn khaleev.app:app --reload --port 8000` | `backend/`        |
+| Backend tests                                          | `uv run pytest` (add `-q` for less output)            | `backend/`        |
+| Backend lint                                           | `uv run ruff check .`                                 | `backend/`        |
+| Install frontend deps                                  | `npm install`                                         | `frontend/`       |
+| Frontend dev server (port 5173, proxies `/api` → 8000) | `npm run dev`                                         | `frontend/`       |
+| Frontend type-check + production build                 | `npm run build`                                       | `frontend/`       |
+| Frontend tests (single run, non-interactive)           | `npm test -- --run`                                   | `frontend/`       |
+| Frontend tests (watch mode)                            | `npm test`                                            | `frontend/`       |
+| Frontend lint                                          | `npm run lint`                                        | `frontend/`       |
+| Frontend formatting                                    | `npm run format` / `npm run format:check`             | `frontend/`       |
+| Preview a built frontend                               | `npm run preview`                                     | `frontend/`       |
 
 `npm run build` runs both TypeScript projects (`tsc -p tsconfig.json`,
 `tsc -p tsconfig.node.json`) and then `vite build`. `npm test` is Vitest, which starts in watch
@@ -220,21 +220,21 @@ resolves against the process working directory. Copying `.env.example` unchanged
 server from `backend/` therefore puts data in `backend/data`, not in the default `<repo>/data`.
 Remove the line or use an absolute path if you want the default location.
 
-| Variable | Default | Meaning |
-| --- | --- | --- |
-| `KHALEEV_DATA_DIR` | `<repo>/data` | Root of all local data (SQLite, PDFs, index, golden sets). A relative value resolves against the process working directory. |
-| `KHALEEV_EMBEDDER_ID` | `all-MiniLM-L6-v2` | sentence-transformers embedding model. Changing it invalidates existing vectors. |
-| `KHALEEV_GENERATOR` | `ollama` | `ollama` (default, local, zero-key) or `cloud`. |
-| `KHALEEV_OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama server base URL. |
-| `KHALEEV_OLLAMA_MODEL` | `llama3.1:8b` | Ollama model name. |
-| `KHALEEV_CLOUD_API_KEY` | unset | Optional; only used when `KHALEEV_GENERATOR=cloud`. |
-| `KHALEEV_CLOUD_MODEL` | unset | Optional; required with the cloud key. |
-| `KHALEEV_CLOUD_BASE_URL` | unset (resolves to `https://api.openai.com/v1`) | Optional OpenAI-compatible endpoint; an explicit value always wins over the provider preset. Must be an absolute `http://`/`https://` URL without a query string or fragment; surrounding whitespace and a trailing slash are normalised, and an empty value is rejected. |
-| `KHALEEV_CLOUD_PROVIDER` | unset | Optional preset: `openai`, `openrouter`, `groq`, `gemini`, `cerebras`. Used only when `KHALEEV_CLOUD_BASE_URL` is unset. |
-| `KHALEEV_CLOUD_FALLBACK_MODELS` | unset | Optional comma-separated OpenRouter model ids tried after the primary. See [Cloud generation](#cloud-generation-optional). |
-| `KHALEEV_RETRIEVAL_K` | `5` | Top-k chunks per question; recorded with every eval run. |
-| `KHALEEV_CHUNK_SIZE` | `600` | Chunk length in characters, validated to 400–800. |
-| `KHALEEV_CHUNK_OVERLAP_RATIO` | `0.12` | Overlap between consecutive chunks, validated to 0.10–0.15. |
+| Variable                        | Default                                         | Meaning                                                                                                                                                                                                                                                                   |
+| ------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `KHALEEV_DATA_DIR`              | `<repo>/data`                                   | Root of all local data (SQLite, PDFs, index, golden sets). A relative value resolves against the process working directory.                                                                                                                                               |
+| `KHALEEV_EMBEDDER_ID`           | `all-MiniLM-L6-v2`                              | sentence-transformers embedding model. Changing it invalidates existing vectors.                                                                                                                                                                                          |
+| `KHALEEV_GENERATOR`             | `ollama`                                        | `ollama` (default, local, zero-key) or `cloud`.                                                                                                                                                                                                                           |
+| `KHALEEV_OLLAMA_BASE_URL`       | `http://localhost:11434`                        | Ollama server base URL.                                                                                                                                                                                                                                                   |
+| `KHALEEV_OLLAMA_MODEL`          | `llama3.1:8b`                                   | Ollama model name.                                                                                                                                                                                                                                                        |
+| `KHALEEV_CLOUD_API_KEY`         | unset                                           | Optional; only used when `KHALEEV_GENERATOR=cloud`.                                                                                                                                                                                                                       |
+| `KHALEEV_CLOUD_MODEL`           | unset                                           | Optional; required with the cloud key.                                                                                                                                                                                                                                    |
+| `KHALEEV_CLOUD_BASE_URL`        | unset (resolves to `https://api.openai.com/v1`) | Optional OpenAI-compatible endpoint; an explicit value always wins over the provider preset. Must be an absolute `http://`/`https://` URL without a query string or fragment; surrounding whitespace and a trailing slash are normalised, and an empty value is rejected. |
+| `KHALEEV_CLOUD_PROVIDER`        | unset                                           | Optional preset: `openai`, `openrouter`, `groq`, `gemini`, `cerebras`. Used only when `KHALEEV_CLOUD_BASE_URL` is unset.                                                                                                                                                  |
+| `KHALEEV_CLOUD_FALLBACK_MODELS` | unset                                           | Optional comma-separated OpenRouter model ids tried after the primary. See [Cloud generation](#cloud-generation-optional).                                                                                                                                                |
+| `KHALEEV_RETRIEVAL_K`           | `5`                                             | Top-k chunks per question; recorded with every eval run.                                                                                                                                                                                                                  |
+| `KHALEEV_CHUNK_SIZE`            | `600`                                           | Chunk length in characters, validated to 400–800.                                                                                                                                                                                                                         |
+| `KHALEEV_CHUNK_OVERLAP_RATIO`   | `0.12`                                          | Overlap between consecutive chunks, validated to 0.10–0.15.                                                                                                                                                                                                               |
 
 `GET /api/config` / `PUT /api/config` expose and update `k`, `embedder` and `generator` for the rest
 of the process lifetime; they never require a key and never discard an injected dependency.
@@ -365,13 +365,13 @@ running on 8000 and `npm run dev` is running on 5173.
 
 If something goes wrong:
 
-| Symptom | Cause and fix |
-| --- | --- |
-| `no such table` error | Should not happen: the app applies its migrations on startup. If it does, the startup migration failed (for example the data directory is not writable) — check the server log. `cd backend && uv run alembic upgrade head` applies the same history by hand for diagnosis. |
-| Ask returns 503 mentioning Ollama | Ollama is not running or the model is not pulled: `ollama serve`, `ollama pull llama3.1:8b`. |
+| Symptom                                                   | Cause and fix                                                                                                                                                                                                                                                                           |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `no such table` error                                     | Should not happen: the app applies its migrations on startup. If it does, the startup migration failed (for example the data directory is not writable) — check the server log. `cd backend && uv run alembic upgrade head` applies the same history by hand for diagnosis.             |
+| Ask returns 503 mentioning Ollama                         | Ollama is not running or the model is not pulled: `ollama serve`, `ollama pull llama3.1:8b`.                                                                                                                                                                                            |
 | First upload or ask fails while the embedding model loads | This path has no dedicated error mapping (no 4xx/503 with a repair hint), so check the server log. The download was refused or interrupted: rerun the explicit download command in [First-run model downloads](#first-run-model-downloads) and confirm the model is in the local cache. |
-| Ask returns 422 "no indexed text" | The document has no embedded chunks (e.g. ingested before an embedder was available). Delete and re-upload the PDF. |
-| Upload returns 400 / 422 | The file is not a PDF (400) or is an unreadable PDF (422). |
+| Ask returns 422 "no indexed text"                         | The document has no embedded chunks (e.g. ingested before an embedder was available). Delete and re-upload the PDF.                                                                                                                                                                     |
+| Upload returns 400 / 422                                  | The file is not a PDF (400) or is an unreadable PDF (422).                                                                                                                                                                                                                              |
 
 The same result over HTTP:
 
@@ -589,28 +589,28 @@ real lists from `backend/pyproject.toml` and `frontend/package.json`.
 
 ### Backend runtime (`[project].dependencies`)
 
-| Package | Why it is here |
-| --- | --- |
-| `fastapi` | HTTP API and typed request/response models. |
-| `python-multipart` | Required by FastAPI to parse the multipart PDF upload. |
-| `pydantic-settings` | `Settings` and `load_settings()`, with `KHALEEV_*` env vars and explicit `.env` support. |
-| `sqlalchemy` | ORM and SQLite access for documents, chunks, golden sets and eval history. |
-| `alembic` | Schema migrations; the initial migration is the one-way door for the schema. |
-| `pypdf` | Per-page text extraction from uploaded PDFs. |
-| `sentence-transformers` | Local embeddings (`all-MiniLM-L6-v2`) and, optionally, the local NLI entailment cross-encoder. |
-| `faiss-cpu` | Local file-backed vector index (`<data_dir>/index/<document_id>.faiss`). |
-| `numpy` | Vector arrays for the FAISS index. |
-| `httpx` | Ollama and optional cloud generator HTTP clients; `MockTransport` keeps their tests offline. |
-| `uvicorn` | The ASGI server for SPEC's run command (`uv run uvicorn khaleev.app:app --reload --port 8000`); declared here so `uv sync` installs it. |
+| Package                 | Why it is here                                                                                                                          |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `fastapi`               | HTTP API and typed request/response models.                                                                                             |
+| `python-multipart`      | Required by FastAPI to parse the multipart PDF upload.                                                                                  |
+| `pydantic-settings`     | `Settings` and `load_settings()`, with `KHALEEV_*` env vars and explicit `.env` support.                                                |
+| `sqlalchemy`            | ORM and SQLite access for documents, chunks, golden sets and eval history.                                                              |
+| `alembic`               | Schema migrations; the initial migration is the one-way door for the schema.                                                            |
+| `pypdf`                 | Per-page text extraction from uploaded PDFs.                                                                                            |
+| `sentence-transformers` | Local embeddings (`all-MiniLM-L6-v2`) and, optionally, the local NLI entailment cross-encoder.                                          |
+| `faiss-cpu`             | Local file-backed vector index (`<data_dir>/index/<document_id>.faiss`).                                                                |
+| `numpy`                 | Vector arrays for the FAISS index.                                                                                                      |
+| `httpx`                 | Ollama and optional cloud generator HTTP clients; `MockTransport` keeps their tests offline.                                            |
+| `uvicorn`               | The ASGI server for SPEC's run command (`uv run uvicorn khaleev.app:app --reload --port 8000`); declared here so `uv sync` installs it. |
 
 Backend development-only (`[dependency-groups].dev`): `pytest`, `ruff`.
 
 ### Frontend runtime (`dependencies`)
 
-| Package | Why it is here |
-| --- | --- |
-| `react` | UI library (function components, typed props). |
-| `react-dom` | DOM renderer. |
+| Package            | Why it is here                                                              |
+| ------------------ | --------------------------------------------------------------------------- |
+| `react`            | UI library (function components, typed props).                              |
+| `react-dom`        | DOM renderer.                                                               |
 | `react-router-dom` | The three routes: `/` (Library), `/chat` (Chat), `/evals` (Eval dashboard). |
 
 Frontend development-only (`devDependencies`): `vite`, `@vitejs/plugin-react`, `typescript`,
@@ -620,59 +620,43 @@ Frontend development-only (`devDependencies`): `vite`, `@vitejs/plugin-react`, `
 
 ## Frontend styling
 
-The UI is styled with **hand-written CSS and no CSS framework**: no Tailwind, no component
-library, no CSS-in-JS runtime and no preprocessor, so `frontend/package.json` is untouched by
-styling work. The visual system is the R1 layout (`SPEC.md` → `## References → R1`) on the R2
-palette — `#F3F4F4` canvas, `#FFFFFF` cards, `#2C2C2C` ink and dark pills, `#612D53` primary accent,
-`#853953` secondary accent — locked by SPEC's locked intent 14–16. It supersedes the earlier T21
-palette and direction.
+The UI is styled with **hand-written CSS and no CSS framework**: no Tailwind, no component library,
+no CSS-in-JS runtime and no preprocessor. The visual system is editorial rather than dashboard-like:
+a quiet paper canvas, ruled reading surfaces, source-first hierarchy and one restrained citation
+accent. It follows the supplied design system without changing application behaviour.
 
-| File | Role |
-| --- | --- |
-| `frontend/src/styles/tokens.css` | Design tokens: the R2 palette, type scale, spacing steps, radius, the single focus ring and the one soft frame shadow. Its header comment records R2's four measured WCAG ratios verbatim, the measured ratio of every further text/background pair the UI introduces, and the floors (body text ≥ 4.5:1, interactive boundaries ≥ 3:1). |
-| `frontend/src/styles/base.css` | Reset, global typography, the R1 frame — inset rounded panel and icon rail — and the shared controls (dark pill CTA, buttons, fields, alerts). |
-| `frontend/src/styles/components.css` | Every page in R1's anatomy: the Library's hero banner, its "Your documents" section header with the search field, and the three-across document cards; Chat's document context strip, its three ask cards (question form, answer, citations) and the page-viewer card; the eval dashboard's headline metrics, its stacked run cards and the run form and golden set in the side column. |
-| `frontend/src/styles/responsive.css` | The 360px, 768px and 1280px layouts: mobile-first defaults plus two widening breakpoints; at 360px the rail is a horizontal strip, everything is one column and the search field takes its own row, at 768px the rail becomes the ~72px column, and at 1280px the two-column grid appears on the pages that still have two columns (the eval dashboard, and Chat with a cited page open). |
+| File                                 | Role                                                                                                                                                                                                                                    |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `frontend/src/styles/tokens.css`     | Exact light/dark colour tokens, the Literata/Public Sans type scale, Outfit for the wordmark, spacing, radii and short custom easing curves. Local `@font-face` declarations load the licensed WOFF2 files in `frontend/src/assets/fonts/`; no font CDN is used. |
+| `frontend/src/styles/base.css`       | Reset, document-first typography, full-height paper shell, semantic controls, strong focus rings, subtle press feedback and reduced-motion handling.                                                                                    |
+| `frontend/src/styles/components.css` | The compact Library header and ruled document index, inline ask form, answer and source hierarchy, page text, measured eval metrics, ruled run history and feedback states.                                                         |
+| `frontend/src/styles/responsive.css` | Mobile wordmark navigation and one-column reading layouts, labeled desktop sidebar, and wider Library/Chat/eval compositions without reintroducing floating card grids.                                                                    |
 
-All four are imported exactly once, in `frontend/src/main.tsx`; no component imports CSS of its
-own, and Vite emits them as a single stylesheet at build time. Highlights:
+All four are imported exactly once, in `frontend/src/main.tsx`; no component imports CSS of its own,
+and Vite emits them as a single stylesheet at build time. Highlights:
 
-- One light theme and exactly the R2 palette. `#2C2C2C` ink measures 12.7:1 on the `#F3F4F4` canvas
-  and 14.0:1 on a `#FFFFFF` card; white on `#612D53` measures 10.5:1 and on `#853953` 7.8:1
-  (WCAG 2.1 AA requires 4.5:1 for body text). Pale tints are accent mixed with white and are
-  decorative only.
-- A visible `:focus-visible` ring (3px, primary accent, 2px offset) on every link, button, form
-  control, citation chip and the page viewer. The single `outline: none` in the stylesheet is the
-  Library's search input, whose ring is drawn on the pill wrapper instead, so the field reads as one
-  pill rather than two nested ones.
-- The active rail item is a filled rounded square with a white glyph, so the active route is a
-  shape change as well as a colour change. The shell is the inset panel, the rail and the page
-  content — locked intent 17 removed the top bar (pill search, two icon links, avatar) and no later
-  task restores it; the search field now lives in the Library's "Your documents" header and appears
-  only once at least one document exists.
-- Citation chips stay real `<button>`s and read as discrete page references; the eval metric values
-  are set in monospace at the top of the type scale, so the latest run's two numbers are the largest
-  thing on the dashboard, with each history row's own hit rate right-aligned in the same monospace.
-- A flagged (non-comparable) run is marked by a bordered block, the words "Not comparable" and a
-  second paragraph naming the persisted field that differs — never by colour alone. The per-entry
-  disclosure is a real button carrying `aria-expanded`, and its `aria-controls` target stays in the
-  DOM (hidden while collapsed) so the idref always resolves.
-- Tap targets are at least 40px tall, focusable controls and long text wrap (`overflow-wrap:
-  anywhere`), and no page scrolls horizontally at 360px, 768px or 1280px. Motion is only a colour
-  fade and only under `prefers-reduced-motion: no-preference`.
+- The light and dark palettes are explicit token sets, and the browser selects one from
+  `prefers-color-scheme`. The matching theme metadata is in `frontend/index.html`.
+- Literata carries headings, answers, document excerpts and measured values. Public Sans carries
+  navigation, labels, forms and secondary UI, so reading text and operational text have distinct
+  roles.
+- The supplied Khaleev wordmark sits in the navigation rail: Outfit 600 letters in ink and a flat-ended v in the citation token, following light/dark mode. The rail is a compact wordmark bar on mobile and a labeled sidebar on desktop. Favicon, Apple touch icon, PWA icons and manifest are served locally from `frontend/public/`; no remote logo or font request is made.
+- Citation blue identifies page references; yellow is reserved exclusively for the supporting
+  passage behind a citation. Answers remain serif text with a strong rule rather than a chat bubble.
+- The Library and evaluation history are ruled indexes, not floating card grids. Controls use 4–14px
+  corner radii and borders; the shell and panels have no decorative shadows.
+- Every metric keeps its measured value and context. Non-comparable runs state the differing
+  configuration in words, and the per-entry disclosure remains a native button with persistent
+  `aria-controls` resolution.
+- Keyboard focus is always visible, interactive targets are at least 44px tall, long text wraps,
+  and mobile actions remain usable without horizontal scrolling.
+- Motion is limited to short colour and transform feedback on pointer actions, gated behind
+  `@media (hover: hover) and (pointer: fine)` and disabled by `prefers-reduced-motion`. There is no
+  ambient, entrance or keyboard-triggered animation.
 
-The same frame, rail and card language covers all three pages. T23 built the shell and the Library
-page; T24 rebuilt the Chat page (context strip, three ask cards in the left column and the page
-viewer as a card in the right column) and the Eval dashboard (headline metrics and stacked run
-cards on the left, the run form and golden set on the right) on exactly those tokens — one card
-shape, one type scale, one spacing rhythm and one focus ring, with no second palette anywhere.
-**T25** then applied locked intent 17: the top bar, the two-across "Selected document" row and the
-"Latest eval run" card are gone, the shell is panel + rail + content, the Library is a single
-full-width column of hero, Q&A-target banner and document list, its hero is the headline, one
-supporting line and the `Upload PDF` control, and the search field sits in the "Your documents"
-section header (client-side only, and only once a document exists) — so the landing page issues
-exactly one request, `GET /api/documents`. The behaviour locked by SPEC comes first, so every role,
-label, string and request on those pages stays exactly as the test suite asserts it.
+The shell, rail and editorial page language cover Library, Chat and the Eval dashboard. The top bar
+stays removed, the Library search field appears once a document exists, and all roles, labels,
+strings and API requests remain as asserted by the semantic test suite.
 
 ## Known gaps
 
@@ -695,20 +679,20 @@ comparability flags all work and are covered by the offline test suites.
 
 All responses are typed Pydantic models; all routes are mounted under `/api`.
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| `POST` | `/api/documents` | Multipart PDF upload. `201` for a new file, `200` with the existing document for identical bytes. |
-| `GET` | `/api/documents` | List documents (oldest first). |
-| `GET` | `/api/documents/{id}` | Document detail, including its content hash. |
-| `GET` | `/api/documents/{id}/pages/{n}` | Extracted text of page `n` (1-based), rebuilt from that page's chunks. |
-| `DELETE` | `/api/documents/{id}` | Delete the document, its rows, vectors, stored PDF and golden file. |
-| `POST` | `/api/documents/{id}/ask` | `{question}` → `{answer, citations: [{page, quote}]}` with at least one citation. |
-| `GET` | `/api/documents/{id}/golden` | The validated golden set (read-only), with its revision. |
-| `POST` | `/api/documents/{id}/evals` | Start an eval run; optional `{k}`. Returns the persisted run with both metrics. |
-| `GET` | `/api/evals/{run_id}` | One run with its per-entry results. |
-| `GET` | `/api/documents/{id}/evals` | Run history, newest first, each row flagged `comparable` / `flagged`. |
-| `GET` | `/api/config` | Current `k`, embedder and generator choice. |
-| `PUT` | `/api/config` | Partial update of `k`, `embedder` and/or `generator`. |
+| Method   | Path                            | Purpose                                                                                           |
+| -------- | ------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `POST`   | `/api/documents`                | Multipart PDF upload. `201` for a new file, `200` with the existing document for identical bytes. |
+| `GET`    | `/api/documents`                | List documents (oldest first).                                                                    |
+| `GET`    | `/api/documents/{id}`           | Document detail, including its content hash.                                                      |
+| `GET`    | `/api/documents/{id}/pages/{n}` | Extracted text of page `n` (1-based), rebuilt from that page's chunks.                            |
+| `DELETE` | `/api/documents/{id}`           | Delete the document, its rows, vectors, stored PDF and golden file.                               |
+| `POST`   | `/api/documents/{id}/ask`       | `{question}` → `{answer, citations: [{page, quote}]}` with at least one citation.                 |
+| `GET`    | `/api/documents/{id}/golden`    | The validated golden set (read-only), with its revision.                                          |
+| `POST`   | `/api/documents/{id}/evals`     | Start an eval run; optional `{k}`. Returns the persisted run with both metrics.                   |
+| `GET`    | `/api/evals/{run_id}`           | One run with its per-entry results.                                                               |
+| `GET`    | `/api/documents/{id}/evals`     | Run history, newest first, each row flagged `comparable` / `flagged`.                             |
+| `GET`    | `/api/config`                   | Current `k`, embedder and generator choice.                                                       |
+| `PUT`    | `/api/config`                   | Partial update of `k`, `embedder` and/or `generator`.                                             |
 
 Domain errors are mapped once, in `backend/src/khaleev/app.py`: `400` not a PDF, `422` corrupt PDF /
 invalid or empty golden set / undefined metric / no context, `404` unknown document, page or run,
@@ -724,9 +708,9 @@ local-first constraints. Report vulnerabilities privately through
 
 ## License
 
-Khaleev is released under the [MIT License](LICENSE).
-
-It bundles no third-party code beyond the dependencies declared in `frontend/package.json` and
-`backend/pyproject.toml` — all of them MIT, BSD-3-Clause or Apache-2.0, and nothing vendored. The
-models you download for yourself are licensed separately: `all-MiniLM-L6-v2` is Apache-2.0, and the
-default answer model `llama3.1:8b` is under the Llama 3.1 Community License, not MIT.
+Khaleev is released under the [MIT License](LICENSE). Runtime code comes only from the dependencies
+declared in `frontend/package.json` and `backend/pyproject.toml`. The frontend also bundles local
+Literata, Public Sans and Outfit WOFF2 files with their license texts in
+`frontend/src/assets/fonts/`; it makes no remote font request. The models you download for yourself
+are licensed separately: `all-MiniLM-L6-v2` is Apache-2.0, and the default answer model
+`llama3.1:8b` is under the Llama 3.1 Community License, not MIT.

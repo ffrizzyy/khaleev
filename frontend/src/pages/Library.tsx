@@ -1,12 +1,10 @@
 /**
  * The Library page (F2) — the minimal landing of locked intent 17.
  *
- * The page is upload + documents, nothing else: a simplified hero (the product
- * promise, one supporting line and the `Upload PDF` control), the selection
- * banner that names the Q&A target, and the "Your documents" list. The
- * two-across "Selected document" row and the "Latest eval run" card are gone
- * with the redesign, so the page reads exactly one endpoint — `GET
- * /api/documents` — and its column is the full width of the page shell.
+ * The page is upload + documents, nothing else: a compact header (the product
+ * promise and the `Upload PDF` control), the selection banner that names the
+ * Q&A target, and the "Your documents" list. The page reads exactly one
+ * endpoint — `GET /api/documents` — and its list uses the full reading width.
  *
  * The search field lives in the "Your documents" section header and is rendered
  * only when the library holds at least one document. The count is taken before
@@ -18,7 +16,7 @@
  * the user sees which document is the Q&A target, and `Library.test.tsx` — a
  * pre-existing file this task may not edit — asserts both of its strings; it is
  * rendered only when at least one document exists, because an empty library has
- * nothing to select) and the "Library" kicker (`App.test.tsx` needs exactly one
+ * nothing to select) and the "Library" heading (`App.test.tsx` needs exactly one
  * heading with that name). Loading states use `aria-busy` plus plain text, never
  * a new live region, because that same test asserts no `role="status"` once the
  * list has loaded.
@@ -151,18 +149,15 @@ export function Library(): ReactElement {
 
   return (
     <section className="page" aria-labelledby="library-heading">
-      <section className="hero">
-        <div className="hero__copy">
-          <h2 className="hero__kicker" id="library-heading">
+      <header className="page__header page__header--library">
+        <div className="page__heading-copy">
+          <h2 className="page__title" id="library-heading">
             Library
           </h2>
-          <p className="hero__headline">Local-first document Q&amp;A with page-cited answers.</p>
-          <p className="hero__lede">
-            Upload a PDF, then pick the one document you want to question.
-          </p>
-          <Upload existingDocuments={documents ?? []} onUploaded={refresh} />
+          <p className="page__lede">Ask your PDFs. Check every answer against the page.</p>
         </div>
-      </section>
+        <Upload existingDocuments={documents ?? []} onUploaded={refresh} />
+      </header>
 
       {hasDocuments ? (
         <p

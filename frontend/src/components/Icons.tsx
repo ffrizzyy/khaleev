@@ -26,17 +26,6 @@ const base = {
   focusable: "false" as const,
 };
 
-/** The product mark: a compact square with an abstract “K” fold. */
-export function BrandMark({ className }: IconProps): ReactElement {
-  return (
-    <svg {...base} className={className}>
-      <rect x="3" y="3" width="18" height="18" rx="5" />
-      <path d="M8.5 7.5v9" />
-      <path d="M15.5 7.5 9.5 12l6 4.5" />
-    </svg>
-  );
-}
-
 /** Library: a stack of documents. */
 export function LibraryIcon({ className }: IconProps): ReactElement {
   return (

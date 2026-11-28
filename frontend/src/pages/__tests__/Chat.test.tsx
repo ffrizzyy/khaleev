@@ -108,7 +108,7 @@ describe("Chat", () => {
     const user = userEvent.setup();
     renderChat();
 
-    expect(screen.getByText(/questioning Paper\.pdf/i)).toBeInTheDocument();
+    expect(screen.getByText("Paper.pdf")).toBeInTheDocument();
     expect(screen.getByText("8 pages")).toBeInTheDocument();
 
     await ask();

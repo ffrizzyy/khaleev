@@ -2,7 +2,7 @@
  * PDF upload control (F1): a labelled file input that posts multipart to
  * `/api/documents` and reports every outcome in one live region.
  *
- * The control is the Library hero's single action: the label is the dark pill;
+ * The control is the Library header's single action: the label is the dark pill;
  * the native input is still a real, focusable, labelled control (visually
  * hidden, never `display: none`), so `getByLabelText("Upload PDF")` and
  * `user.upload` keep working. The visible focus ring is drawn on the pill by
