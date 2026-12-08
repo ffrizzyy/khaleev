@@ -33,29 +33,54 @@ answer model is one `ollama pull llama3.1:8b` away; the full run-through is
   frontend is styled with hand-written CSS (no CSS framework); see
   [Frontend styling](#frontend-styling).
 
+![Khaleev Library screen with a PDF uploaded and selected as the Q&A target](docs/screenshots/library.png)
+
 ---
 
 ## Contents
 
 1. [What you can do](#what-you-can-do)
-2. [Requirements](#requirements)
-3. [Zero-key local setup](#zero-key-local-setup)
-4. [First-run model downloads](#first-run-model-downloads)
-5. [Run, test and lint commands](#run-test-and-lint-commands)
-6. [Configuration](#configuration)
-7. [Cloud generation (optional)](#cloud-generation-optional)
-8. [Data directory layout](#data-directory-layout)
-9. [Walkthrough: your first cited answer](#walkthrough-your-first-cited-answer)
-10. [Walkthrough: your first eval run](#walkthrough-your-first-eval-run)
-11. [Metric contracts](#metric-contracts)
-12. [The offline test guarantee](#the-offline-test-guarantee)
-13. [Manual check against a real Ollama instance](#manual-check-against-a-real-ollama-instance)
-14. [Runtime dependencies added](#runtime-dependencies-added)
-15. [Frontend styling](#frontend-styling)
-16. [Known gaps](#known-gaps)
-17. [API surface](#api-surface)
-18. [Contributing and security](#contributing-and-security)
-19. [License](#license)
+2. [Architecture at a glance](#architecture-at-a-glance)
+3. [Requirements](#requirements)
+4. [Zero-key local setup](#zero-key-local-setup)
+5. [First-run model downloads](#first-run-model-downloads)
+6. [Run, test and lint commands](#run-test-and-lint-commands)
+7. [Configuration](#configuration)
+8. [Cloud generation (optional)](#cloud-generation-optional)
+9. [Data directory layout](#data-directory-layout)
+10. [Walkthrough: your first cited answer](#walkthrough-your-first-cited-answer)
+11. [Walkthrough: your first eval run](#walkthrough-your-first-eval-run)
+12. [Metric contracts](#metric-contracts)
+13. [The offline test guarantee](#the-offline-test-guarantee)
+14. [Manual check against a real Ollama instance](#manual-check-against-a-real-ollama-instance)
+15. [Runtime dependencies added](#runtime-dependencies-added)
+16. [Frontend styling](#frontend-styling)
+17. [Known gaps](#known-gaps)
+18. [API surface](#api-surface)
+19. [Contributing and security](#contributing-and-security)
+20. [License](#license)
+
+---
+
+## Architecture at a glance
+
+```mermaid
+flowchart LR
+  B[browser] --> V["Vite dev server :5173"]
+  V -->|"proxy /api"| A["FastAPI :8000"]
+  A --> S[("SQLite · khaleev.db")]
+  A --> P[("PDFs")]
+  A --> I[("FAISS index")]
+  A --> G[("Golden sets")]
+  A -.->|"optional"| O["Ollama :11434"]
+```
+
+Two processes in development, one origin from the browser's point of view. The backend owns all
+state: one SQLite file, PDF originals on disk, one FAISS index per document, and golden sets as
+JSON files. Ollama is the default generator — uploading, browsing, page text and eval history all
+work without it; only asking a question and running an eval call the model. The full module map,
+the three request flows and where the citation guarantee is enforced live in
+[docs/architecture.md](docs/architecture.md).
 
 ---
 
