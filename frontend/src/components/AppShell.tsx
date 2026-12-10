@@ -36,7 +36,7 @@ export function AppShell(): ReactElement {
               <span className="rail__step" aria-hidden="true">
                 1
               </span>
-              Library
+              <span className="rail__text">Library</span>
             </span>
           </NavLink>
           <NavLink className="rail__link" to="/chat" aria-label="Step 2: Ask" title="Step 2: Ask">
@@ -45,7 +45,7 @@ export function AppShell(): ReactElement {
               <span className="rail__step" aria-hidden="true">
                 2
               </span>
-              Ask
+              <span className="rail__text">Ask</span>
             </span>
           </NavLink>
           <NavLink
@@ -59,7 +59,7 @@ export function AppShell(): ReactElement {
               <span className="rail__step" aria-hidden="true">
                 3
               </span>
-              Evaluate
+              <span className="rail__text">Evaluate</span>
             </span>
           </NavLink>
         </div>

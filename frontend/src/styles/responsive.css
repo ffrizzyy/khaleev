@@ -57,6 +57,10 @@
     height: 2.25rem;
   }
 
+  .doc-card__action {
+    flex: 1 1 6rem;
+  }
+
   .run-card__title-row {
     display: grid;
   }
@@ -99,9 +103,12 @@
   }
 
   .rail__label {
-    display: inline-flex;
-    align-items: baseline;
+    order: 0;
     gap: var(--space-2);
+  }
+
+  .rail__text {
+    display: inline;
   }
 
   .rail__link {

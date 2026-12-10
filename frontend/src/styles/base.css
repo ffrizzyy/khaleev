@@ -158,6 +158,13 @@ a {
 }
 
 .rail__label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  order: -1;
+}
+
+.rail__text {
   display: none;
 }
 
