@@ -12,6 +12,7 @@
 
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getSelectedDocument, selectDocument } from "../../state/selectedDocument";
@@ -53,6 +54,14 @@ function installApi(documents: readonly Document[]) {
   });
 }
 
+function renderLibrary() {
+  return render(
+    <MemoryRouter>
+      <Library />
+    </MemoryRouter>,
+  );
+}
+
 beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
@@ -65,7 +74,7 @@ afterEach(() => {
 describe("Library minimal landing", () => {
   it("shows a short page promise and the Upload PDF control", async () => {
     installApi([]);
-    render(<Library />);
+    renderLibrary();
 
     await screen.findByText(/no documents yet/i);
 
@@ -77,7 +86,7 @@ describe("Library minimal landing", () => {
 
   it("carries no eyebrow, no helper sentence and no illustration", async () => {
     installApi([]);
-    const { container } = render(<Library />);
+    const { container } = renderLibrary();
 
     await screen.findByText(/no documents yet/i);
 
@@ -92,7 +101,7 @@ describe("Library minimal landing", () => {
 
   it("carries neither the Selected document row nor the Latest eval run card", async () => {
     installApi([paper]);
-    render(<Library />);
+    renderLibrary();
 
     await screen.findByText("Paper.pdf");
 
@@ -105,7 +114,7 @@ describe("Library minimal landing", () => {
   it("issues exactly one request: the document list", async () => {
     // A second endpoint would reject here, so only GET /api/documents answers.
     installApi([paper]);
-    render(<Library />);
+    renderLibrary();
 
     await screen.findByText("Paper.pdf");
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -114,7 +123,7 @@ describe("Library minimal landing", () => {
 
   it("renders no search field when the library is empty", async () => {
     installApi([]);
-    render(<Library />);
+    renderLibrary();
 
     await screen.findByText(/no documents yet/i);
     expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
@@ -122,17 +131,17 @@ describe("Library minimal landing", () => {
 
   it("renders no selection banner when the library is empty", async () => {
     installApi([]);
-    render(<Library />);
+    renderLibrary();
 
     // There is nothing to select, so the sentence would be noise: the page is
-    // header, then the "Your documents" heading and its empty-state sentence.
+    // the header, then the documents heading and its empty-state sentence.
     await screen.findByText(/no documents yet/i);
-    expect(screen.queryByText(/no document selected for Q&A yet/i)).not.toBeInTheDocument();
+    expect(screen.queryByText("Select a document to ask or evaluate.")).not.toBeInTheDocument();
   });
 
   it("renders a labelled search field once at least one document exists", async () => {
     installApi([paper]);
-    render(<Library />);
+    renderLibrary();
 
     await screen.findByText("Paper.pdf");
     expect(screen.getByRole("searchbox", { name: "Search documents" })).toBeInTheDocument();
@@ -141,7 +150,7 @@ describe("Library minimal landing", () => {
   it("filters the list by title, case-insensitively, without issuing a request", async () => {
     const user = userEvent.setup();
     installApi([paper, other]);
-    render(<Library />);
+    renderLibrary();
 
     await screen.findByText("Paper.pdf");
     const search = screen.getByRole("searchbox", { name: "Search documents" });
@@ -163,7 +172,7 @@ describe("Library minimal landing", () => {
   it("keeps the field while the filter matches nothing, because the count is taken before filtering", async () => {
     const user = userEvent.setup();
     installApi([paper, other]);
-    render(<Library />);
+    renderLibrary();
 
     await screen.findByText("Paper.pdf");
     const search = screen.getByRole("searchbox", { name: "Search documents" });
@@ -178,7 +187,7 @@ describe("Library minimal landing", () => {
   it("restores the persisted query when the page remounts", async () => {
     const user = userEvent.setup();
     installApi([paper, other]);
-    const first = render(<Library />);
+    const first = renderLibrary();
 
     await screen.findByText("Paper.pdf");
     await user.type(screen.getByRole("searchbox", { name: "Search documents" }), "paper");
@@ -186,7 +195,7 @@ describe("Library minimal landing", () => {
     expect(sessionStorage.getItem("khaleev.search-query")).toBe(JSON.stringify("paper"));
 
     first.unmount();
-    render(<Library />);
+    renderLibrary();
 
     // The list must load before the field can exist: it is only rendered when
     // the library holds at least one document.
@@ -195,53 +204,56 @@ describe("Library minimal landing", () => {
     expect(screen.queryByText("Other.pdf")).not.toBeInTheDocument();
   });
 
-  it("keeps the selection banner for the Q&A target", async () => {
+  it("names the selected document and links to both next steps", async () => {
     installApi([paper]);
     selectDocument(paper);
-    render(<Library />);
+    renderLibrary();
 
-    await screen.findByText("Paper.pdf");
-    expect(screen.getByText(/Q&A target: Paper\.pdf/)).toBeInTheDocument();
+    await screen.findAllByText("Paper.pdf");
+    expect(screen.getByText("Selected:")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ask" })).toHaveAttribute("href", "/chat");
+    expect(screen.getByRole("link", { name: "Evaluate" })).toHaveAttribute("href", "/evals");
   });
 
-  it("keeps the selection banner empty state when nothing is selected", async () => {
+  it("invites a selection when nothing is selected", async () => {
     installApi([paper]);
-    render(<Library />);
+    renderLibrary();
 
     await screen.findByText("Paper.pdf");
-    expect(screen.getByText(/no document selected for Q&A yet/i)).toBeInTheDocument();
+    expect(screen.getByText("Select a document to ask or evaluate.")).toBeInTheDocument();
   });
 
   it("silently discards a persisted selection that is no longer in the list", async () => {
     installApi([other]);
     selectDocument(paper);
-    render(<Library />);
+    renderLibrary();
 
     // The list is authoritative: the vanished id is gone before the banner can
     // name it, and the page explains nothing — a deleted document is not an error.
     expect(await screen.findByText("Other.pdf")).toBeInTheDocument();
     expect(getSelectedDocument()).toBeNull();
-    expect(screen.getByText(/no document selected for Q&A yet/i)).toBeInTheDocument();
+    expect(screen.getByText("Select a document to ask or evaluate.")).toBeInTheDocument();
     expect(screen.queryByText(/does not exist/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Q&A target:/i)).not.toBeInTheDocument();
+    expect(screen.queryByText("Selected:")).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("leaves a live selection alone when its document is in the list", async () => {
     installApi([paper, other]);
     selectDocument(paper);
-    render(<Library />);
+    renderLibrary();
 
-    await screen.findByText("Paper.pdf");
+    await screen.findAllByText("Paper.pdf");
     expect(getSelectedDocument()?.id).toBe(paper.id);
-    expect(screen.getByText(/Q&A target: Paper\.pdf/)).toBeInTheDocument();
+    expect(screen.getByText("Selected:")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ask" })).toHaveAttribute("href", "/chat");
   });
 
   it("still reports a genuine failure to load the library", async () => {
     fetchMock.mockResolvedValue(jsonResponse({ detail: "Database unavailable" }, 500));
-    render(<Library />);
+    renderLibrary();
 
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Could not load the library: Database unavailable");
+    expect(alert).toHaveTextContent("Could not load documents: Database unavailable");
   });
 });

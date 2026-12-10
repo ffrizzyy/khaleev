@@ -1,6 +1,6 @@
 /**
- * The document library list (F2): title, page count, ingest date, a select
- * control that makes one document the Q&A target, and a guarded delete.
+ * The document library list (F2): title, page count, added date, a select
+ * control that makes one document the active target, and a guarded delete.
  *
  * The list is a ruled index: one `<ul>` of `<li>` document rows (list semantics
  * unchanged, because the page tests count rows), each with a compact document
@@ -24,7 +24,7 @@ import { DocumentIcon } from "./Icons";
 
 export interface DocumentListProps {
   documents: readonly Document[];
-  /** The current Q&A target, highlighted in the list. */
+  /** The active document, highlighted in the list. */
   selectedDocumentId: number | null;
   onSelect: (document: Document) => void;
   /** Resolves once the document is gone; rejects with the API's error. */
@@ -99,15 +99,13 @@ export function DocumentList({
     <section className="doc-section" aria-labelledby="document-list-heading">
       <div className="section-heading">
         <h3 className="section-heading__title" id="document-list-heading">
-          Your documents
+          Documents
         </h3>
         {search}
       </div>
       {documents.length === 0 ? (
         <p className="empty-state">
-          {isFiltered
-            ? "No documents match your search."
-            : "No documents yet. Upload a PDF to start your library."}
+          {isFiltered ? "No documents match your search." : "No documents yet. Upload a PDF."}
         </p>
       ) : (
         <ul className="doc-grid">
@@ -129,7 +127,7 @@ export function DocumentList({
                   <div className="doc-card__meta-row">
                     <p className="doc-card__meta">{pagesLabel(document.page_count)}</p>
                     <p className="doc-card__meta">
-                      Ingested{" "}
+                      Added{" "}
                       <time dateTime={document.created_at}>
                         {formatIngestDate(document.created_at)}
                       </time>
@@ -155,8 +153,8 @@ export function DocumentList({
                       aria-label={`Confirm deletion of ${document.title}`}
                     >
                       <p className="confirm__text">
-                        Delete &quot;{document.title}&quot; and its eval history? This cannot be
-                        undone.
+                        Delete &quot;{document.title}&quot; and its evaluation history? This cannot
+                        be undone.
                       </p>
                       <button
                         className="button button--danger"

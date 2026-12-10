@@ -103,17 +103,22 @@ browser ──▶ Vite dev server :5173 ──▶ proxy /api ──▶ FastAPI (
 
 | Path                                                                                           | Responsibility                                                                                                                                                                |
 | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `main.tsx`, `App.tsx`, `routes.tsx`                                                            | App shell and the three routes: `/` Library, `/chat` Chat, `/evals` Eval dashboard.                                                                                           |
+| `main.tsx`, `App.tsx`, `routes.tsx`                                                            | App shell and the three routes: `/` Library, `/chat` Ask, `/evals` Evaluate.                                                                                                  |
 | `api/client.ts`                                                                                | The one `fetch` wrapper: `/api` base URL, JSON/multipart bodies, typed `ApiError`.                                                                                            |
 | `api/documents.ts`, `api/evals.ts`, `api/config.ts`                                            | One typed function per backend endpoint.                                                                                                                                      |
 | `types/index.ts`                                                                               | TypeScript mirror of the backend Pydantic models.                                                                                                                             |
-| `state/selectedDocument.ts`                                                                    | Shared "one selected document" state across Library, Chat and the dashboard.                                                                                                  |
+| `state/selectedDocument.ts`                                                                    | Shared "one selected document" state across Library, Ask and Evaluate.                                                                                                        |
+| `components/AppShell.tsx`                                                                      | Numbered workflow rail (Library → Ask → Evaluate) and the page outlet.                                                                                                        |
+| `components/SelectionRequired.tsx`                                                             | The one no-document state shared by Ask and Evaluate.                                                                                                                         |
+| `components/DocumentContext.tsx`                                                               | The selected-document strip shared by Ask and Evaluate, with a link back to the Library.                                                                                      |
+| `format.ts`                                                                                    | `formatMetric()` — the single client-side four-decimal-plus-percentage formatting helper.                                                                                     |
 | `components/Upload.tsx`                                                                        | PDF upload, client-side PDF check, dedupe reporting.                                                                                                                          |
 | `components/DocumentList.tsx`                                                                  | Library rows: select and delete.                                                                                                                                              |
 | `components/AskPanel.tsx`                                                                      | Ask form, answer, explicit defect state for an uncited answer.                                                                                                                |
 | `components/CitationList.tsx`                                                                  | One keyboard-reachable button per source page, with its quote.                                                                                                                |
 | `components/PageViewer.tsx`                                                                    | Fetches and shows one page's extracted text; refuses out-of-range pages.                                                                                                      |
-| `components/EvalRunCard.tsx`, `components/EvalHistoryList.tsx`, `components/GoldenSetView.tsx` | Latest-run metrics, run history with flags, read-only golden set.                                                                                                             |
+| `components/EvalRunDetails.tsx`                                                                | The per-entry disclosure shared by the latest run and every history card.                                                                                                     |
+| `components/EvalRunCard.tsx`, `components/EvalHistoryList.tsx`, `components/GoldenSetView.tsx` | Latest-run metrics, earlier runs with flags, read-only golden set.                                                                                                            |
 | `pages/Library.tsx`, `pages/Chat.tsx`, `pages/EvalDashboard.tsx`                               | The three page bodies.                                                                                                                                                        |
 | `styles/tokens.css`, `styles/base.css`, `styles/components.css`, `styles/responsive.css`       | Hand-written editorial design system: local Literata/Public Sans/Outfit, light/dark tokens, paper-and-ink surfaces, responsive document layouts and restrained interaction feedback. |
 
@@ -123,8 +128,10 @@ is reserved for supporting source passages, and measured scores remain paired wi
 Typography is served locally from licensed WOFF2 files in `frontend/src/assets/fonts/`; the browser
 follows the user's light/dark colour preference without a theme toggle or remote font request. The
 supplied Khaleev wordmark uses Outfit 600 with a token-coloured v in the rail; the rail is a compact
-top bar on mobile and a labeled sidebar on desktop. Favicon and PWA assets live in
-`frontend/public/` and are wired through `frontend/index.html`.
+top bar on mobile and a labeled sidebar on desktop, with the three routes numbered in workflow
+order. The same no-document state and selected-document strip serve Ask and Evaluate, so selection
+is one consistent concept across the flow. Favicon and PWA assets live in `frontend/public/` and
+are wired through `frontend/index.html`.
 
 ## 4. Flow A — upload → ingest → chunk → embed → index
 

@@ -60,13 +60,13 @@ describe("AppShell", () => {
 
     const nav = screen.getByRole("navigation", { name: "Primary" });
     expect(within(nav).getByRole("img", { name: "Khaleev" })).toBeInTheDocument();
-    expect(within(nav).getByRole("link", { name: "Library" })).toHaveAttribute("href", "/");
-    expect(within(nav).getByRole("link", { name: "Library" })).toHaveAttribute(
+    expect(within(nav).getByRole("link", { name: "Step 1: Library" })).toHaveAttribute("href", "/");
+    expect(within(nav).getByRole("link", { name: "Step 1: Library" })).toHaveAttribute(
       "aria-current",
       "page",
     );
-    expect(within(nav).getByRole("link", { name: "Chat" })).toHaveAttribute("href", "/chat");
-    expect(within(nav).getByRole("link", { name: "Eval dashboard" })).toHaveAttribute(
+    expect(within(nav).getByRole("link", { name: "Step 2: Ask" })).toHaveAttribute("href", "/chat");
+    expect(within(nav).getByRole("link", { name: "Step 3: Evaluate" })).toHaveAttribute(
       "href",
       "/evals",
     );

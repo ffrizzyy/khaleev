@@ -85,7 +85,7 @@ describe("Chat", () => {
   it("explains how to pick a document instead of asking when none is selected", () => {
     renderChat();
 
-    expect(screen.getByRole("heading", { name: "Chat" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Ask" })).toBeInTheDocument();
     expect(screen.getByText(/no document selected/i)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /library/i })).toHaveAttribute("href", "/");
     expect(screen.queryByLabelText("Question")).not.toBeInTheDocument();
@@ -115,12 +115,18 @@ describe("Chat", () => {
 
     expect(await screen.findByText(answerWith(citations).answer)).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /page 4/i }));
+    const source = screen.getByRole("button", { name: "Open page 4" });
+    await user.click(source);
 
     const viewer = await screen.findByRole("dialog", { name: "Page 4" });
     expect(viewer).toHaveFocus();
     expect(await screen.findByText("Extracted text of page 4.")).toBeInTheDocument();
     expect(requestedUrls()).toContain(`/api/documents/${paper.id}/pages/4`);
+
+    await user.click(screen.getByRole("button", { name: "Close" }));
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(source).toHaveFocus();
   });
 
   it("never shows text fetched for a page other than the one cited", async () => {

@@ -25,9 +25,12 @@ describe("App", () => {
   it("links to the three routes of the app shell", () => {
     render(<App />);
 
-    expect(screen.getByRole("link", { name: "Library" })).toHaveAttribute("href", "/");
-    expect(screen.getByRole("link", { name: "Chat" })).toHaveAttribute("href", "/chat");
-    expect(screen.getByRole("link", { name: "Eval dashboard" })).toHaveAttribute("href", "/evals");
+    expect(screen.getByRole("link", { name: "Step 1: Library" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Step 2: Ask" })).toHaveAttribute("href", "/chat");
+    expect(screen.getByRole("link", { name: "Step 3: Evaluate" })).toHaveAttribute(
+      "href",
+      "/evals",
+    );
   });
 
   it("renders the library at /", () => {
@@ -41,7 +44,7 @@ describe("App", () => {
 
     render(<App />);
 
-    expect(screen.getByRole("heading", { name: "Chat" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Ask" })).toBeInTheDocument();
   });
 
   it("renders the eval dashboard at /evals", () => {
@@ -49,15 +52,15 @@ describe("App", () => {
 
     render(<App />);
 
-    expect(screen.getByRole("heading", { name: "Eval dashboard" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Evaluate" })).toBeInTheDocument();
   });
 
   it("navigates between routes through the primary navigation", () => {
     render(<App />);
 
-    fireEvent.click(screen.getByRole("link", { name: "Chat" }));
+    fireEvent.click(screen.getByRole("link", { name: "Step 2: Ask" }));
 
-    expect(screen.getByRole("heading", { name: "Chat" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Ask" })).toBeInTheDocument();
   });
 
   it("renders a not-found page for an unknown route", () => {

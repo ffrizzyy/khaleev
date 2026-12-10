@@ -82,13 +82,14 @@ describe("AskPanel", () => {
   it("opens the cited page through the citation callback", async () => {
     fetchMock.mockResolvedValue(jsonResponse(answer));
     const user = userEvent.setup();
-    const onOpenPage = vi.fn<(pageNumber: number) => void>();
+    const onOpenPage = vi.fn<(pageNumber: number, trigger?: HTMLButtonElement) => void>();
     render(<AskPanel document={paper} onOpenPage={onOpenPage} />);
 
     await askQuestion();
-    await user.click(await screen.findByRole("button", { name: /page 4/i }));
+    const chip = await screen.findByRole("button", { name: "Open page 4" });
+    await user.click(chip);
 
-    expect(onOpenPage).toHaveBeenCalledWith(4);
+    expect(onOpenPage).toHaveBeenCalledWith(4, chip);
   });
 
   it("does not call the API for a blank question", async () => {
@@ -111,7 +112,7 @@ describe("AskPanel", () => {
     const input = screen.getByLabelText("Question");
     expect(input).toBeDisabled();
     expect(screen.getByRole("button", { name: "Ask" })).toBeDisabled();
-    expect(screen.getByRole("status")).toHaveTextContent(/asking/i);
+    expect(screen.getByRole("status")).toHaveTextContent(/finding the answer/i);
     expect(askCalls()).toHaveLength(1);
 
     const form = container.querySelector("form");
@@ -148,7 +149,9 @@ describe("AskPanel", () => {
 
     await askQuestion();
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(/no longer in the library/i);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/document is gone/i);
+    expect(alert).toHaveTextContent(/library/i);
   });
 
   it("explains an unindexed document with its own message for a 422", async () => {
@@ -169,7 +172,7 @@ describe("AskPanel", () => {
     await askQuestion();
 
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent(/empty answer/i);
+    expect(alert).toHaveTextContent(/came back empty/i);
   });
 
   it("renders the citation-defect state instead of a bare uncited answer", async () => {

@@ -70,11 +70,11 @@ describe("Chat on a cold load", () => {
     // The plain empty state is rendered, from a store that no longer holds the
     // ghost: the page's own reconcile call cleared this very module instance.
     expect(store.getSelectedDocument()).toBeNull();
-    expect(screen.getByRole("heading", { name: "Chat" })).toBeInTheDocument();
-    expect(
-      screen.getByText("No document selected. Choose one in the Library."),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open Library" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("heading", { name: "Ask" })).toBeInTheDocument();
+    const empty = screen.getByRole("heading", { name: "No document selected" }).closest("section");
+    expect(empty).not.toBeNull();
+    expect(empty).toHaveTextContent("Choose a document in the Library to continue.");
+    expect(screen.getByRole("link", { name: "Library" })).toHaveAttribute("href", "/");
 
     // The selected-document strip and the question form are not.
     expect(screen.queryByRole("region", { name: "Selected document" })).not.toBeInTheDocument();

@@ -25,6 +25,10 @@
     flex: 1 1 100%;
   }
 
+  .selection-bar__actions {
+    width: 100%;
+  }
+
   .run-card__footer {
     justify-content: flex-start;
   }
@@ -95,7 +99,9 @@
   }
 
   .rail__label {
-    display: inline;
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--space-2);
   }
 
   .rail__link {

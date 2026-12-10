@@ -377,14 +377,14 @@ running on 8000 and `npm run dev` is running on 5173.
 2. **Upload a real PDF** with the file input. The first upload embeds every chunk, so it may take a
    minute while the embedding model downloads. Success shows the title and page count. Uploading
    the same file again is reported as a dedupe, not a second document.
-3. **Select the document** in the list. It becomes the single Q&A target, and the page shows
-   `Q&A target: <title>`.
-4. **Open Chat** in the navigation. The header names the selected document.
+3. **Select the document** in the list. It becomes the single Q&A target, and the selection bar
+   shows `Selected: <title>` beside links to the next two steps.
+4. **Open Ask (Step 2)** in the navigation. The selected-document strip names the target and links
+   back to the Library to change it.
 5. **Ask a question**, e.g. `What penalty applies to late filings?`.
-6. **Read the answer and its citations.** The answer is prose; below it is one citation chip per
-   source page, each labelled with its page number and accompanied by a quote taken from that
-   page's retrieved chunk.
-7. **Click a citation chip.** The page viewer fetches
+6. **Read the answer and its sources.** The answer is prose; below it is one source per page,
+   labelled with its page number and accompanied by a quote from that page's retrieved chunk.
+7. **Open a source.** The page viewer fetches
    `GET /api/documents/{id}/pages/{n}` and shows that page's extracted text. Pages outside the
    document's range are refused.
 
@@ -450,15 +450,16 @@ The golden set is the source of truth and it is a file, so an eval needs one edi
    message naming the file and the offending entry index, and `GET /api/documents/{id}/golden`
    returns 422 for it (including for the seeded `[]`).
 
-3. **Open the Eval dashboard** at <http://localhost:5173/evals> with the document selected. It
-   shows the golden set read-only, and `k` defaults to 5.
+3. **Open Evaluate (Step 3)** at <http://localhost:5173/evals> with the document selected. It
+   shows the golden set read-only, and `k` (labelled "Passages (k)") defaults to 5.
 4. **Select "Run evaluation".** The backend retrieves top-5 chunks per golden entry, generates one
    answer per entry, splits each answer into claims, scores every claim, and persists one run plus
    one row per entry — in a single transaction. A failure anywhere rolls the whole run back, so a
    failed run never appears in history.
-5. **Read the latest run.** Both metrics are shown to four decimals: `Retrieval hit rate @ k=5` and
-   `Answer faithfulness`. Below them is the history list, newest first, with the metrics and
-   timestamps of every run.
+5. **Read the latest run.** Both metrics are shown to four decimals: `Page hit rate` and
+   `Answer faithfulness`, with the run's `k` and sample sizes, plus a per-entry details
+   disclosure. Earlier runs appear below it under `Earlier runs`, newest first, compared against
+   the latest run.
 6. **Try the comparability rule.** Change `k` to 10 and run again: the k=5 run is now flagged as
    not comparable. Or edit the golden JSON and rerun: the file's SHA-256 revision changes, so the
    older run is flagged. Run with the same golden revision, `k`, embedder and scorer, and nothing
@@ -596,11 +597,11 @@ directory you intend to use:
    on a known page.
 4. Confirm all of the following by eye:
    - the answer is about the document, not general knowledge;
-   - at least one citation chip is shown, and every chip's page number is a page you can open;
-   - clicking a chip shows that page's extracted text;
+   - at least one source is shown, and every source's page number is a page you can open;
+   - opening a source shows that page's extracted text;
    - no key-related prompt or error appears anywhere in the UI.
 5. Confirm failure reporting is honest: stop Ollama and ask again. The UI must report a 503 with an
-   actionable message ("Is Ollama running? ..."), not a blank answer or a traceback.
+   actionable message naming the unreachable generator, not a blank answer or a traceback.
 6. Optionally, run one eval with a real golden entry and check that the persisted `scorer_id` and
    `embedder_id` in `GET /api/evals/{run_id}` name what actually ran.
 
@@ -636,7 +637,7 @@ Backend development-only (`[dependency-groups].dev`): `pytest`, `ruff`.
 | ------------------ | --------------------------------------------------------------------------- |
 | `react`            | UI library (function components, typed props).                              |
 | `react-dom`        | DOM renderer.                                                               |
-| `react-router-dom` | The three routes: `/` (Library), `/chat` (Chat), `/evals` (Eval dashboard). |
+| `react-router-dom` | The three routes: `/` (Library), `/chat` (Ask), `/evals` (Evaluate).          |
 
 Frontend development-only (`devDependencies`): `vite`, `@vitejs/plugin-react`, `typescript`,
 `@types/react`, `@types/react-dom`, `@types/node`, `eslint`, `@eslint/js`, `typescript-eslint`,
@@ -655,7 +656,7 @@ accent. It follows the supplied design system without changing application behav
 | `frontend/src/styles/tokens.css`     | Exact light/dark colour tokens, the Literata/Public Sans type scale, Outfit for the wordmark, spacing, radii and short custom easing curves. Local `@font-face` declarations load the licensed WOFF2 files in `frontend/src/assets/fonts/`; no font CDN is used. |
 | `frontend/src/styles/base.css`       | Reset, document-first typography, full-height paper shell, semantic controls, strong focus rings, subtle press feedback and reduced-motion handling.                                                                                    |
 | `frontend/src/styles/components.css` | The compact Library header and ruled document index, inline ask form, answer and source hierarchy, page text, measured eval metrics, ruled run history and feedback states.                                                         |
-| `frontend/src/styles/responsive.css` | Mobile wordmark navigation and one-column reading layouts, labeled desktop sidebar, and wider Library/Chat/eval compositions without reintroducing floating card grids.                                                                    |
+| `frontend/src/styles/responsive.css` | Mobile wordmark navigation and one-column reading layouts, labeled desktop sidebar, and wider Library/Ask/Evaluate compositions without reintroducing floating card grids.                                                            |
 
 All four are imported exactly once, in `frontend/src/main.tsx`; no component imports CSS of its own,
 and Vite emits them as a single stylesheet at build time. Highlights:
@@ -679,9 +680,11 @@ and Vite emits them as a single stylesheet at build time. Highlights:
   `@media (hover: hover) and (pointer: fine)` and disabled by `prefers-reduced-motion`. There is no
   ambient, entrance or keyboard-triggered animation.
 
-The shell, rail and editorial page language cover Library, Chat and the Eval dashboard. The top bar
-stays removed, the Library search field appears once a document exists, and all roles, labels,
-strings and API requests remain as asserted by the semantic test suite.
+The shell, rail and editorial page language cover Library, Ask and Evaluate. The rail numbers the
+three routes in workflow order, and the selected-document strip carries the same "change document"
+link on both later pages. The top bar stays removed, the Library search field appears once a
+document exists, and all roles, labels, strings and API requests remain as asserted by the
+semantic test suite.
 
 ## Known gaps
 

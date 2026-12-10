@@ -1,5 +1,5 @@
 /**
- * The page viewer (F3, AC2): reads one cited page's extracted text.
+ * The page viewer (F3, AC2): reads one source page's extracted text.
  *
  * Two safety rules are structural rather than cosmetic, because the product
  * promise is "the page you clicked is the page you see":
@@ -127,12 +127,7 @@ export function PageViewer({
       </p>
     );
   } else if (shownPage !== null) {
-    body = (
-      <div className="page-viewer__body">
-        <p className="page-viewer__label">Extracted text for page {pageNumber}:</p>
-        <p className="page-viewer__text">{shownPage.text}</p>
-      </div>
-    );
+    body = <p className="page-viewer__text">{shownPage.text}</p>;
   } else {
     body = (
       <p className="status" role="status">
@@ -154,7 +149,7 @@ export function PageViewer({
       </h3>
       {body}
       <button className="button" type="button" onClick={onDismiss}>
-        Close page viewer
+        Close
       </button>
     </section>
   );

@@ -161,6 +161,18 @@ a {
   display: none;
 }
 
+.rail__step {
+  min-width: 1ch;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+
+.rail__link[aria-current="page"] .rail__step {
+  color: inherit;
+  opacity: 0.72;
+}
+
 .rail__link {
   display: inline-flex;
   flex: 0 0 auto;

@@ -27,7 +27,8 @@ describe("GoldenSetView", () => {
 
     expect(screen.getByRole("heading", { name: "Golden set" })).toBeInTheDocument();
     expect(screen.getByText(/read-only/i)).toBeInTheDocument();
-    expect(screen.getByText("rev-abc123")).toBeInTheDocument();
+    expect(screen.getByText(/read-only · 2 entries/i)).toBeInTheDocument();
+    expect(screen.queryByText("rev-abc123")).not.toBeInTheDocument();
 
     const entries = within(screen.getByRole("region", { name: "Golden set" })).getAllByRole(
       "listitem",
@@ -60,14 +61,14 @@ describe("GoldenSetView", () => {
     expect(
       screen.getByText(/the golden set is empty; add at least one entry\./i),
     ).toBeInTheDocument();
-    expect(screen.getByText(/add at least one valid entry/i)).toBeInTheDocument();
+    expect(screen.getByText(/edit the golden-set json on disk/i)).toBeInTheDocument();
   });
 
   it("explains what to add when the set has no entries yet", () => {
     render(<GoldenSetView goldenSet={{ ...goldenSet, entries: [] }} />);
 
-    expect(screen.getByText(/no golden entries yet/i)).toBeInTheDocument();
-    expect(screen.getByText(/add at least one valid entry/i)).toBeInTheDocument();
+    expect(screen.getByText(/no entries yet/i)).toBeInTheDocument();
+    expect(screen.getByText(/edit the golden-set json on disk/i)).toBeInTheDocument();
   });
 
   it("reports that the golden set is loading", () => {

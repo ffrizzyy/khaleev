@@ -2,9 +2,8 @@
  * The editorial app shell: a full-height paper canvas, compact navigation rail
  * and the page's reading area.
  *
- * The top bar (pill search, the two circular icon links and the avatar) stays
- * absent. The rail contains the supplied Khaleev wordmark and the three real
- * routes, with accessible names and labels that appear in the desktop sidebar.
+ * The rail numbers the three routes in workflow order — Library, Ask, Evaluate —
+ * so navigation explains the product sequence instead of listing three tools.
  * The product name remains a visually hidden top-level heading so each page
  * keeps exactly one h1.
  */
@@ -25,22 +24,43 @@ export function AppShell(): ReactElement {
           <Logo size={22} />
         </span>
         <div className="rail__links">
-          <NavLink className="rail__link" to="/" end aria-label="Library" title="Library">
+          <NavLink
+            className="rail__link"
+            to="/"
+            end
+            aria-label="Step 1: Library"
+            title="Step 1: Library"
+          >
             <LibraryIcon />
-            <span className="rail__label">Library</span>
+            <span className="rail__label">
+              <span className="rail__step" aria-hidden="true">
+                1
+              </span>
+              Library
+            </span>
           </NavLink>
-          <NavLink className="rail__link" to="/chat" aria-label="Chat" title="Chat">
+          <NavLink className="rail__link" to="/chat" aria-label="Step 2: Ask" title="Step 2: Ask">
             <ChatIcon />
-            <span className="rail__label">Chat</span>
+            <span className="rail__label">
+              <span className="rail__step" aria-hidden="true">
+                2
+              </span>
+              Ask
+            </span>
           </NavLink>
           <NavLink
             className="rail__link"
             to="/evals"
-            aria-label="Eval dashboard"
-            title="Eval dashboard"
+            aria-label="Step 3: Evaluate"
+            title="Step 3: Evaluate"
           >
             <EvalIcon />
-            <span className="rail__label">Eval dashboard</span>
+            <span className="rail__label">
+              <span className="rail__step" aria-hidden="true">
+                3
+              </span>
+              Evaluate
+            </span>
           </NavLink>
         </div>
       </nav>

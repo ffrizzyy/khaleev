@@ -2,13 +2,11 @@
  * The ask panel (F3, AC2): ask one question about the selected document and
  * render the page-cited answer.
  *
- * Every failure mode gets its own sentence, because "request failed" is useless
- * when the cause is one of three very different things: the generator is down
- * (503), the document disappeared (404), or it has no indexed text (422). An
- * empty answer and an answer with no citations are separate defect states —
- * the product promise is that an answer never ships without page references
- * (Locked intent #4), so an uncited answer is reported as a defect instead of
- * being displayed as if it were trustworthy.
+ * Every failure mode gets its own short sentence: the generator is down (503),
+ * the document disappeared (404), or it has no indexed text (422). An empty
+ * answer and an answer with no sources are separate defect states — the product
+ * promise is that an answer never ships without page references (Locked intent
+ * #4), so an uncited answer is hidden and reported instead of trusted.
  *
  * Concurrency is guarded twice: the input and button are disabled while asking,
  * and a ref flips synchronously on submit so even a programmatic double submit
@@ -16,7 +14,7 @@
  */
 
 import { useId, useRef, useState } from "react";
-import type { FormEvent, ReactElement } from "react";
+import type { FormEvent, ReactElement, ReactNode } from "react";
 
 import { isApiError } from "../api/client";
 import { askDocument } from "../api/documents";
@@ -32,21 +30,23 @@ type AskState =
 export interface AskPanelProps {
   /** The selected document; the question is scoped to it on the server too. */
   document: Document;
-  /** Opens the page viewer at a citation's 1-based page number. */
-  onOpenPage: (pageNumber: number) => void;
-  /** The page currently open in the viewer, highlighted in the citation list. */
+  /** Opens the page viewer at a source's 1-based page number. */
+  onOpenPage: (pageNumber: number, trigger?: HTMLButtonElement) => void;
+  /** The page currently open in the viewer, highlighted in the source list. */
   activePage?: number | null;
+  /** Optional handoff rendered after a cited answer, e.g. to Evaluate. */
+  nextStep?: ReactNode;
 }
 
 function describeAskFailure(error: unknown): string {
   if (isApiError(error)) {
     switch (error.status) {
       case 404:
-        return "That document is no longer in the library. Pick another document or upload the PDF again.";
+        return "This document is gone. Choose another in the Library.";
       case 422:
-        return "This document has no indexed text to answer from. Delete and re-upload the PDF, then ask again.";
+        return "This PDF has no indexed text. Re-upload it, then ask again.";
       case 503:
-        return "The answer generator is unreachable. Start Ollama (or configure a generator) and try again.";
+        return "The answer generator is unreachable. Start Ollama or configure a generator, then retry.";
       default:
         return `Could not get an answer: ${error.detail}`;
     }
@@ -57,7 +57,12 @@ function describeAskFailure(error: unknown): string {
   return "Could not get an answer.";
 }
 
-export function AskPanel({ document, onOpenPage, activePage = null }: AskPanelProps): ReactElement {
+export function AskPanel({
+  document,
+  onOpenPage,
+  activePage = null,
+  nextStep = null,
+}: AskPanelProps): ReactElement {
   const inputId = useId();
   const hintId = useId();
   const [question, setQuestion] = useState("");
@@ -71,7 +76,7 @@ export function AskPanel({ document, onOpenPage, activePage = null }: AskPanelPr
     }
     const trimmed = question.trim();
     if (trimmed.length === 0) {
-      setState({ kind: "failed", message: "Enter a question before asking." });
+      setState({ kind: "failed", message: "Enter a question first." });
       return;
     }
 
@@ -109,8 +114,7 @@ export function AskPanel({ document, onOpenPage, activePage = null }: AskPanelPr
     if (response.answer.trim().length === 0) {
       return (
         <p className="alert" role="alert">
-          The generator returned an empty answer. Try rephrasing the question, or check that the
-          generator is running.
+          The answer came back empty. Try rephrasing the question.
         </p>
       );
     }
@@ -118,8 +122,7 @@ export function AskPanel({ document, onOpenPage, activePage = null }: AskPanelPr
     if (response.citations.length === 0) {
       return (
         <p className="alert" role="alert">
-          This answer has no page citations, so it cannot be trusted. Ask again, or delete and
-          re-upload the document so its pages are indexed.
+          Answer hidden: no page citations. Re-upload the PDF if this repeats.
         </p>
       );
     }
@@ -147,6 +150,7 @@ export function AskPanel({ document, onOpenPage, activePage = null }: AskPanelPr
           onOpenPage={onOpenPage}
           activePage={activePage}
         />
+        {nextStep}
       </>
     );
   }
@@ -173,12 +177,12 @@ export function AskPanel({ document, onOpenPage, activePage = null }: AskPanelPr
             </button>
           </div>
           <p className="visually-hidden" id={hintId}>
-            Answers use only this document and cite their source pages.
+            Answers use only this document and cite their pages.
           </p>
         </form>
         {asking ? (
           <p className="status" role="status">
-            Asking the selected document…
+            Finding the answer…
           </p>
         ) : null}
         {renderFailure()}

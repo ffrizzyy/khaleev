@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { clearSelectedDocument, getSelectedDocument } from "../../state/selectedDocument";
@@ -74,6 +75,14 @@ function installApi(initial: readonly Document[], upload?: UploadPlan) {
   return documents;
 }
 
+function renderLibrary() {
+  return render(
+    <MemoryRouter>
+      <Library />
+    </MemoryRouter>,
+  );
+}
+
 function getRequestCount(): number {
   return fetchMock.mock.calls.filter(
     ([input, init]) => String(input) === "/api/documents" && (init?.method ?? "GET") === "GET",
@@ -94,7 +103,7 @@ afterEach(() => {
 describe("Library", () => {
   it("lists documents with title, page count and ingest date", async () => {
     installApi([paper]);
-    render(<Library />);
+    renderLibrary();
 
     expect(screen.getByText(/loading documents/i)).toBeInTheDocument();
 
@@ -106,7 +115,7 @@ describe("Library", () => {
 
   it("renders a readable message when the library cannot be loaded", async () => {
     fetchMock.mockResolvedValue(jsonResponse({ detail: "Database unavailable" }, 500));
-    render(<Library />);
+    renderLibrary();
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Database unavailable");
@@ -116,7 +125,7 @@ describe("Library", () => {
   it("shows a freshly uploaded PDF without a manual reload", async () => {
     const user = userEvent.setup();
     installApi([], { document: paper });
-    render(<Library />);
+    renderLibrary();
 
     await screen.findByText(/no documents yet/i);
 
@@ -130,7 +139,7 @@ describe("Library", () => {
   it("surfaces a duplicate upload and keeps a single row", async () => {
     const user = userEvent.setup();
     installApi([paper], { document: paper, status: 200 });
-    render(<Library />);
+    renderLibrary();
 
     await screen.findByText("Paper.pdf");
 
@@ -143,7 +152,7 @@ describe("Library", () => {
   it("removes a document only after the deletion is confirmed", async () => {
     const user = userEvent.setup();
     installApi([paper, other]);
-    render(<Library />);
+    renderLibrary();
 
     await screen.findByText("Paper.pdf");
 
@@ -158,24 +167,26 @@ describe("Library", () => {
     expect(screen.getByText("Other.pdf")).toBeInTheDocument();
   });
 
-  it("marks a document as the Q&A target and persists the choice", async () => {
+  it("marks a document as selected, persists the choice and offers the next steps", async () => {
     const user = userEvent.setup();
     installApi([paper, other]);
-    render(<Library />);
+    renderLibrary();
 
     await screen.findByText("Paper.pdf");
 
     await user.click(screen.getByRole("button", { name: "Select Paper.pdf" }));
 
-    expect(screen.getByText(/Q&A target: Paper\.pdf/)).toBeInTheDocument();
+    expect(screen.getByText("Selected:")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ask" })).toHaveAttribute("href", "/chat");
+    expect(screen.getByRole("link", { name: "Evaluate" })).toHaveAttribute("href", "/evals");
     expect(getSelectedDocument()?.id).toBe(paper.id);
     expect(sessionStorage.getItem("khaleev.selected-document")).toContain(`"id":${paper.id}`);
   });
 
-  it("clears the Q&A target when the selected document is deleted", async () => {
+  it("clears the selection when the selected document is deleted", async () => {
     const user = userEvent.setup();
     installApi([paper, other]);
-    render(<Library />);
+    renderLibrary();
 
     await screen.findByText("Paper.pdf");
     await user.click(screen.getByRole("button", { name: "Select Paper.pdf" }));
@@ -183,6 +194,6 @@ describe("Library", () => {
     await user.click(screen.getByRole("button", { name: "Confirm delete Paper.pdf" }));
 
     await waitFor(() => expect(getSelectedDocument()).toBeNull());
-    expect(screen.getByText(/no document selected for Q&A yet/i)).toBeInTheDocument();
+    expect(screen.getByText("Select a document to ask or evaluate.")).toBeInTheDocument();
   });
 });

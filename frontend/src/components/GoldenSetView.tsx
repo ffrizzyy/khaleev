@@ -5,8 +5,7 @@
  * a load failure (the API's 422 for an empty or invalid set, or the 404 for a
  * missing file, is surfaced verbatim alongside what to add), and a set that has
  * no entries. A golden set is hand-edited JSON on disk in v1, so the guidance
- * names the file's expected entry fields instead of pretending there is an
- * editor here.
+ * says to edit that file instead of pretending there is an editor here.
  */
 
 import { useId } from "react";
@@ -30,8 +29,11 @@ function pagesLabel(pages: readonly number[]): string {
 }
 
 const ADD_ENTRY_GUIDANCE =
-  "Add at least one valid entry to this document's golden-set JSON file " +
-  "(question, expected answer and at least one expected page), then reload the dashboard.";
+  "Edit the golden-set JSON on disk: add a question, expected answer and pages, then reload.";
+
+function entriesLabel(count: number): string {
+  return `${count} ${count === 1 ? "entry" : "entries"}`;
+}
 
 export function GoldenSetView({
   goldenSet,
@@ -56,7 +58,7 @@ export function GoldenSetView({
   if (error !== null) {
     const guidance =
       error.status === 404
-        ? "The golden-set file is missing. Re-upload the PDF to recreate it, then add at least one valid entry."
+        ? "The golden-set file is missing. Re-upload the PDF to recreate it."
         : ADD_ENTRY_GUIDANCE;
     return (
       <section className="panel panel--golden" aria-labelledby={headingId}>
@@ -87,17 +89,15 @@ export function GoldenSetView({
       <h3 className="panel__title" id={headingId}>
         Golden set
       </h3>
-      <p className="panel__text">
-        Read-only &middot; <code className="code-inline">{goldenSet.revision}</code>
-      </p>
+      <p className="panel__text">Read-only &middot; {entriesLabel(goldenSet.entries.length)}</p>
       {goldenSet.entries.length === 0 ? (
-        <p className="empty-state">No golden entries yet. {ADD_ENTRY_GUIDANCE}</p>
+        <p className="empty-state">No entries yet. {ADD_ENTRY_GUIDANCE}</p>
       ) : (
         <ol className="golden-list">
           {goldenSet.entries.map((entry, index) => (
             <li className="golden-entry" key={index}>
               <h4 className="golden-entry__title">
-                Entry {index + 1}: {entry.question}
+                Question {index + 1}: {entry.question}
               </h4>
               <p className="golden-entry__text">Expected answer: {entry.expected_answer}</p>
               <p className="golden-entry__text">Expected {pagesLabel(entry.expected_pages)}.</p>

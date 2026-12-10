@@ -141,7 +141,10 @@ describe("Chat layout", () => {
     renderChat();
 
     const strip = screen.getByRole("region", { name: "Selected document" });
-    expect(within(strip).getByRole("link", { name: /library/i })).toHaveAttribute("href", "/");
+    expect(within(strip).getByRole("link", { name: "Change document" })).toHaveAttribute(
+      "href",
+      "/",
+    );
   });
 
   it("renders the question form, answer and citations as named regions before the viewer", async () => {
@@ -152,16 +155,21 @@ describe("Chat layout", () => {
 
     const askCard = screen.getByRole("region", { name: "Ask a question" });
     expect(screen.queryByRole("region", { name: "Answer" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Evaluate this document" })).not.toBeInTheDocument();
 
     await ask();
 
     const answerCard = await screen.findByRole("region", { name: "Answer" });
-    const citationCard = screen.getByRole("region", { name: "Citations" });
+    const citationCard = screen.getByRole("region", { name: "Sources" });
 
     expect(precedes(askCard, answerCard)).toBe(true);
     expect(precedes(answerCard, citationCard)).toBe(true);
+    expect(screen.getByRole("link", { name: "Evaluate this document" })).toHaveAttribute(
+      "href",
+      "/evals",
+    );
 
-    await user.click(within(citationCard).getByRole("button", { name: "Page 4" }));
+    await user.click(within(citationCard).getByRole("button", { name: "Open page 4" }));
 
     const viewer = await screen.findByRole("dialog", { name: "Page 4" });
     // The viewer follows the reading column, so stacked layouts put it directly
@@ -182,7 +190,7 @@ describe("Chat layout", () => {
 
     expect(await screen.findByText(longAnswer)).toBeInTheDocument();
 
-    const chip = screen.getByRole("button", { name: "Page 123" });
+    const chip = screen.getByRole("button", { name: "Open page 123" });
     expect(chip).toHaveTextContent("Page 123");
     expect(chip).toHaveAttribute("aria-pressed", "false");
 
@@ -203,8 +211,8 @@ describe("Chat layout", () => {
   it("keeps the empty state as a named page with a route to the Library", () => {
     renderChat();
 
-    expect(screen.getByRole("heading", { name: "Chat" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /library/i })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("heading", { name: "Ask" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Library" })).toHaveAttribute("href", "/");
     expect(screen.queryByRole("region", { name: "Selected document" })).not.toBeInTheDocument();
   });
 
@@ -214,9 +222,9 @@ describe("Chat layout", () => {
     selectDocument(paper);
     renderChat();
 
-    expect(screen.getByRole("heading", { name: "Chat" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Ask" })).toBeInTheDocument();
     expect(screen.getByText(/no document selected/i)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /library/i })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Library" })).toHaveAttribute("href", "/");
     expect(screen.queryByText("Paper.pdf")).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Selected document" })).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Question")).not.toBeInTheDocument();

@@ -29,13 +29,14 @@ describe("CitationList", () => {
 
   it("reports the page number of the citation that was clicked", async () => {
     const user = userEvent.setup();
-    const onOpenPage = vi.fn<(pageNumber: number) => void>();
+    const onOpenPage = vi.fn<(pageNumber: number, trigger: HTMLButtonElement) => void>();
     render(<CitationList citations={citations} onOpenPage={onOpenPage} />);
+    const chip = screen.getByRole("button", { name: "Open page 7" });
 
-    await user.click(screen.getByRole("button", { name: /page 7/i }));
+    await user.click(chip);
 
     expect(onOpenPage).toHaveBeenCalledTimes(1);
-    expect(onOpenPage).toHaveBeenCalledWith(7);
+    expect(onOpenPage).toHaveBeenCalledWith(7, chip);
   });
 
   it("marks the citation whose page is already open in the viewer", () => {

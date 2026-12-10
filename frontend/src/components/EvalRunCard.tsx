@@ -13,19 +13,16 @@
  * decimals plus a percentage, and the k a run used is named beside them, because
  * hit rates are only comparable at the same k.
  *
- * Per-entry results are loaded on demand from `GET /api/evals/{run_id}` (AC5)
- * and live behind a native `<button>` with `aria-expanded`/`aria-controls`, so
- * the disclosure is operable with Enter or Space as well as a pointer. The
- * controlled container is always in the DOM (hidden while collapsed), so the
- * `aria-controls` idref always resolves.
+ * Entry details come from the shared {@link EvalRunDetails} disclosure, so the
+ * latest summary and the history expose the same per-entry results.
  */
 
-import { useId, useState } from "react";
+import { useId } from "react";
 import type { ReactElement } from "react";
 
-import { isApiError } from "../api/client";
-import { getEvalRun } from "../api/evals";
 import type { EvalRunDetail, EvalRunSummary } from "../types";
+import { formatMetric } from "../format";
+import { EvalRunDetails } from "./EvalRunDetails";
 import { EmbedderIcon, ScorerIcon } from "./Icons";
 
 export interface EvalRunCardProps {
@@ -36,23 +33,11 @@ export interface EvalRunCardProps {
   loadDetail?: (runId: number) => Promise<EvalRunDetail>;
 }
 
-/** The persisted value with four decimals and the same value as a percentage. */
-function formatMetric(value: number): string {
-  return `${value.toFixed(4)} (${(value * 100).toFixed(2)}%)`;
-}
-
 /** Deterministic UTC rendering of the API's ISO-8601 timestamp. */
 function formatRunTimestamp(value: string): string {
   return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(value)
     ? value.slice(0, 19).replace("T", " ")
     : value;
-}
-
-function describeFailure(error: unknown): string {
-  if (isApiError(error)) {
-    return error.detail;
-  }
-  return error instanceof Error ? error.message : "Unknown error";
 }
 
 function revisionOf(run: EvalRunSummary): string {
@@ -90,35 +75,9 @@ function describeDifferences(run: EvalRunSummary, latest: EvalRunSummary): strin
     .join("; ")}.`;
 }
 
-export function EvalRunCard({
-  run,
-  reference,
-  loadDetail = getEvalRun,
-}: EvalRunCardProps): ReactElement {
+export function EvalRunCard({ run, reference, loadDetail }: EvalRunCardProps): ReactElement {
   const titleId = useId();
-  const detailId = useId();
-  const [expanded, setExpanded] = useState(false);
-  const [detail, setDetail] = useState<EvalRunDetail | null>(null);
-  const [detailError, setDetailError] = useState<string | null>(null);
-  const [loadingDetail, setLoadingDetail] = useState(false);
   const latest = reference ?? run;
-
-  async function toggleDetails(): Promise<void> {
-    const next = !expanded;
-    setExpanded(next);
-    if (!next || detail !== null || loadingDetail) {
-      return;
-    }
-    setLoadingDetail(true);
-    setDetailError(null);
-    try {
-      setDetail(await loadDetail(run.id));
-    } catch (error) {
-      setDetailError(`Could not load the per-entry results: ${describeFailure(error)}`);
-    } finally {
-      setLoadingDetail(false);
-    }
-  }
 
   return (
     <article
@@ -137,14 +96,15 @@ export function EvalRunCard({
           Run #{run.id}
         </h4>
         <p className="run-card__hit">
-          <span className="run-card__hit-label">Hit rate @ k={run.k}</span>
+          <span className="run-card__hit-label">Page hit rate</span>
           <span className="run-card__hit-value">{formatMetric(run.hit_rate)}</span>
         </p>
       </div>
 
       <p className="run-card__secondary">
-        Faithfulness <span className="run-card__metric">{formatMetric(run.faithfulness)}</span>{" "}
-        &middot; started <time dateTime={run.created_at}>{formatRunTimestamp(run.created_at)}</time>
+        Answer faithfulness{" "}
+        <span className="run-card__metric">{formatMetric(run.faithfulness)}</span> &middot;{" "}
+        <time dateTime={run.created_at}>{formatRunTimestamp(run.created_at)}</time>
       </p>
 
       <p className="run-card__meta">
@@ -162,68 +122,7 @@ export function EvalRunCard({
         <p className="run-card__note run-card__note--flagged">{describeDifferences(run, latest)}</p>
       ) : null}
 
-      <div className="run-card__footer">
-        <button
-          className="button"
-          type="button"
-          aria-label={
-            expanded
-              ? `Hide per-entry results for run ${run.id}`
-              : `Show per-entry results for run ${run.id}`
-          }
-          aria-expanded={expanded}
-          aria-controls={detailId}
-          onClick={() => void toggleDetails()}
-        >
-          {expanded ? "Hide details" : "View details"}
-        </button>
-      </div>
-
-      <div className="run-card__detail" id={detailId} hidden={!expanded}>
-        {expanded ? (
-          <>
-            {loadingDetail ? (
-              <p className="status" role="status">
-                Loading per-entry results for run {run.id}…
-              </p>
-            ) : null}
-            {detailError !== null ? (
-              <p className="alert" role="alert">
-                {detailError}
-              </p>
-            ) : null}
-            {detail !== null ? (
-              <section className="entries" aria-label={`Per-entry results for run ${run.id}`}>
-                {detail.entries.length === 0 ? (
-                  <p className="empty-state">This run has no per-entry results.</p>
-                ) : (
-                  <ul className="entries__list">
-                    {detail.entries.map((entry) => (
-                      <li className="entry" key={entry.golden_index}>
-                        <h5 className="entry__title">Golden index {entry.golden_index}</h5>
-                        <p className="entry__meta">
-                          <strong>{entry.hit ? "Hit" : "Miss"}</strong> —{" "}
-                          {entry.hit
-                            ? "at least one retrieved chunk was on an expected page"
-                            : "no retrieved chunk was on an expected page"}{" "}
-                          at k={detail.k}.
-                        </p>
-                        <p className="entry__meta">
-                          Claims: {entry.claims}; supported claims: {entry.supported_claims};
-                          per-entry faithfulness: {formatMetric(entry.faithfulness)}.
-                        </p>
-                        <blockquote className="entry__quote">
-                          <p>{entry.answer}</p>
-                        </blockquote>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-            ) : null}
-          </>
-        ) : null}
-      </div>
+      <EvalRunDetails run={run} loadDetail={loadDetail} />
     </article>
   );
 }

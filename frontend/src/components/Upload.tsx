@@ -93,7 +93,7 @@ export function Upload({ existingDocuments = [], onUploaded }: UploadProps): Rea
       setStatus({
         kind: "success",
         message: duplicate
-          ? `"${file.name}" was already in your library as "${document.title}". Nothing was uploaded twice.`
+          ? `Already in your library as "${document.title}".`
           : `Uploaded "${document.title}" (${pagesLabel(document.page_count)}).`,
       });
       onUploaded(document);

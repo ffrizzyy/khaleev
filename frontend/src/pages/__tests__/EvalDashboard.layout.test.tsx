@@ -142,7 +142,7 @@ function renderDashboard() {
 }
 
 async function findHistory() {
-  return screen.findByRole("region", { name: "Run history" });
+  return screen.findByRole("region", { name: "Earlier runs" });
 }
 
 beforeEach(() => {
@@ -180,7 +180,7 @@ describe("Eval dashboard layout", () => {
     renderDashboard();
 
     const latest = await screen.findByRole("region", { name: "Latest run" });
-    expect(within(latest).getByText("Retrieval hit rate @ k=10")).toBeInTheDocument();
+    expect(within(latest).getByText("Page hit rate")).toBeInTheDocument();
     expect(within(latest).getByText("0.6667 (66.67%)").closest("dl")).not.toBeNull();
     expect(within(latest).getByText("Answer faithfulness")).toBeInTheDocument();
     expect(within(latest).getByText("0.5000 (50.00%)").closest("dl")).not.toBeNull();
@@ -189,22 +189,35 @@ describe("Eval dashboard layout", () => {
     expect(within(latest).getByText("2026-05-02 10:00:00")).toBeInTheDocument();
   });
 
-  it("keeps two runs in the history list while each run carries tag pills and a meta row", async () => {
+  it("shows the latest run once and keeps older runs as full history cards", async () => {
     const latest = runSummary({ id: 2, k: 10, config: { ...baseConfig, k: 10 } });
-    const older = runSummary({ id: 1, k: 5, flagged: true, comparable: false });
+    const older = runSummary({
+      id: 1,
+      k: 5,
+      created_at: "2026-05-01T10:00:00Z",
+      flagged: true,
+      comparable: false,
+    });
     selectDocument(paper);
     installApi([latest, older]);
     renderDashboard();
 
+    const latestRegion = await screen.findByRole("region", { name: "Latest run" });
+    expect(latestRegion).toHaveTextContent("Run #2");
+    expect(within(latestRegion).getByText("Page hit rate")).toBeInTheDocument();
+    expect(
+      within(latestRegion).getByRole("button", { name: "Show details for run 2" }),
+    ).toBeInTheDocument();
+
     const history = await findHistory();
     const rows = within(history).getAllByRole("listitem");
-    expect(rows).toHaveLength(2);
+    expect(rows).toHaveLength(1);
 
-    const kPill = within(rows[0]).getByText("k = 10");
+    const kPill = within(rows[0]).getByText("k = 5");
     expect(kPill.tagName).toBe("SPAN");
     expect(kPill.closest("li")).toBe(rows[0]);
 
-    const comparability = within(rows[0]).getByText("Comparable");
+    const comparability = within(rows[0]).getByText("Not comparable");
     expect(comparability.tagName).toBe("SPAN");
     expect(comparability.closest("li")).toBe(rows[0]);
 
@@ -213,15 +226,16 @@ describe("Eval dashboard layout", () => {
     expect(within(rows[0]).getByText("all-MiniLM-L6-v2").tagName).toBe("SPAN");
     expect(within(rows[0]).getByText("nli-local").tagName).toBe("SPAN");
     expect(
-      within(rows[0])
-        .getByRole("button", { name: /per-entry results/i })
-        .closest("li"),
+      within(rows[0]).getByRole("button", { name: "Show details for run 1" }).closest("li"),
     ).toBe(rows[0]);
-    expect(within(rows[0]).getByRole("heading", { name: "Run #2" })).toBeInTheDocument();
-    expect(within(rows[0]).getByText("2026-05-02 10:00:00")).toHaveAttribute(
+    expect(within(rows[0]).getByRole("heading", { name: "Run #1" })).toBeInTheDocument();
+    expect(within(rows[0]).getByText("2026-05-01 10:00:00")).toHaveAttribute(
       "datetime",
-      "2026-05-02T10:00:00Z",
+      "2026-05-01T10:00:00Z",
     );
+
+    // The latest run is the reference, not a second history row.
+    expect(within(history).queryByText("Run #2")).not.toBeInTheDocument();
   });
 
   it("states a non-comparable run in words as a separate explanation, not colour alone", async () => {
@@ -238,8 +252,8 @@ describe("Eval dashboard layout", () => {
     renderDashboard();
 
     const rows = within(await findHistory()).getAllByRole("listitem");
-    const label = within(rows[1]).getByText("Not comparable");
-    const explanation = within(rows[1]).getByText("k differs (this run: 5; latest: 10).");
+    const label = within(rows[0]).getByText("Not comparable");
+    const explanation = within(rows[0]).getByText("k differs (this run: 5; latest: 10).");
 
     // Two distinct text nodes: the label says what the state is, the paragraph
     // says why. Neither depends on the reader perceiving a hue.
@@ -257,7 +271,7 @@ describe("Eval dashboard layout", () => {
     renderDashboard();
 
     const toggle = await screen.findByRole("button", {
-      name: `Show per-entry results for run ${run.id}`,
+      name: `Show details for run ${run.id}`,
     });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
 
@@ -271,9 +285,9 @@ describe("Eval dashboard layout", () => {
     await user.keyboard("{Enter}");
 
     await waitFor(() => expect(toggle).toHaveAttribute("aria-expanded", "true"));
-    expect(toggle).toHaveAccessibleName(`Hide per-entry results for run ${run.id}`);
+    expect(toggle).toHaveAccessibleName(`Hide details for run ${run.id}`);
     await waitFor(() => expect(detail).not.toHaveAttribute("hidden"));
-    expect(await screen.findByRole("heading", { name: "Golden index 0" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Question 1" })).toBeInTheDocument();
   });
 
   it("keeps the k input labelled and defaulted in the run card", async () => {
@@ -281,7 +295,7 @@ describe("Eval dashboard layout", () => {
     installApi([runSummary()]);
     renderDashboard();
 
-    expect(await screen.findByLabelText("k")).toHaveValue(5);
+    expect(await screen.findByLabelText("Passages (k)")).toHaveValue(5);
     expect(screen.getByRole("button", { name: "Run evaluation" })).toBeInTheDocument();
   });
 
@@ -294,13 +308,11 @@ describe("Eval dashboard layout", () => {
 
     // One short sentence, then the existing link — no second sentence saying
     // the same thing again.
-    expect(
-      within(panel as HTMLElement).getByText("Select a document in the Library."),
-    ).toBeInTheDocument();
+    expect(panel).toHaveTextContent("Choose a document in the Library to continue.");
     expect(
       within(panel as HTMLElement).queryByText(/first pick the document you want to evaluate/i),
     ).not.toBeInTheDocument();
-    expect(within(panel as HTMLElement).getByRole("link", { name: /library/i })).toHaveAttribute(
+    expect(within(panel as HTMLElement).getByRole("link", { name: "Library" })).toHaveAttribute(
       "href",
       "/",
     );
@@ -369,7 +381,7 @@ describe("Eval dashboard layout", () => {
     renderDashboard();
 
     expect(
-      await screen.findByText(/could not load the evaluation history: database unavailable/i),
+      await screen.findByText(/could not load runs: database unavailable/i),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();
     expect(screen.queryByText("No document selected")).not.toBeInTheDocument();

@@ -1,16 +1,16 @@
 /**
- * The eval dashboard (F6, AC6, AC10): run an evaluation for the selected
- * document, read the latest run's two metrics, and compare every past run.
+ * Evaluate (F6, AC6, AC10): step 3 of the workflow.
  *
- * The page is the only stateful eval component; the cards, history list and
- * golden set view stay presentational. A keyed inner panel owns the per-document
- * state, so switching documents remounts it instead of briefly showing the
- * previous document's history or golden set.
+ * The page runs an evaluation for the active document, shows the latest run's
+ * two metrics once, and lists only the earlier runs below it. The page is the
+ * only stateful eval component; the cards, history list and golden set view stay
+ * presentational. A keyed inner panel owns the per-document state, so switching
+ * documents remounts it instead of briefly showing the previous document's data.
  *
  * Three guarantees are encoded here:
  *
- * * With no document selected the page explains how to pick one and fires no
- *   request at all.
+ * * With no document selected the page uses the shared no-document state and
+ *   fires no request at all.
  * * A run is triggered with the chosen `k`, then the returned run is inserted
  *   immediately and the history is re-fetched, so the new metrics appear without
  *   a manual refresh.
@@ -23,19 +23,22 @@
  * Library already loaded, and reads the API's own answer as the same case — a
  * 404 from the history route, or a 404 from the golden route whose detail names
  * the missing document. Both discard the selection silently and fall back to the
- * plain "No document selected" panel; every other failure keeps its error
- * notice. No new request is issued for any of it.
+ * shared no-document state; every other failure keeps its error notice. No new
+ * request is issued for any of it.
  */
 
 import { useEffect, useId, useLayoutEffect, useState } from "react";
 import type { FormEvent, ReactElement } from "react";
-import { Link } from "react-router-dom";
 
 import { isApiError } from "../api/client";
 import { getGoldenSet, listEvalRuns, startEval } from "../api/evals";
+import { DocumentContext } from "../components/DocumentContext";
 import { EvalHistoryList } from "../components/EvalHistoryList";
+import { EvalRunDetails } from "../components/EvalRunDetails";
 import { GoldenSetView } from "../components/GoldenSetView";
 import type { GoldenSetViewError } from "../components/GoldenSetView";
+import { SelectionRequired } from "../components/SelectionRequired";
+import { formatMetric } from "../format";
 import {
   clearSelectedDocument,
   reconcileSelection,
@@ -70,11 +73,11 @@ function describeRunFailure(error: unknown): string {
   if (isApiError(error)) {
     switch (error.status) {
       case 404:
-        return "The document or its golden-set file is missing. Re-upload the PDF or add a golden set, then try again.";
+        return "The document or golden set is missing. Re-upload the PDF or add a golden set, then retry.";
       case 422:
-        return `Could not start the evaluation: ${error.detail} Add at least one valid entry to this document's golden set, then try again.`;
+        return `Could not start the evaluation: ${error.detail} Edit the golden-set JSON on disk, then retry.`;
       case 503:
-        return `The evaluation could not run: ${error.detail}`;
+        return `Evaluation unavailable: ${error.detail}`;
       default:
         return `Could not start the evaluation: ${error.detail}`;
     }
@@ -83,10 +86,6 @@ function describeRunFailure(error: unknown): string {
     return `Could not start the evaluation: ${error.message}`;
   }
   return "Could not start the evaluation.";
-}
-
-function formatMetric(value: number): string {
-  return `${value.toFixed(4)} (${(value * 100).toFixed(2)}%)`;
 }
 
 function formatSampleSize(value: number, unit: "question" | "answer"): string {
@@ -110,22 +109,6 @@ function newestFirst(runs: readonly EvalRunSummary[]): EvalRunSummary[] {
   );
 }
 
-function NoDocument(): ReactElement {
-  return (
-    <section className="panel" aria-labelledby="no-document-heading">
-      <h3 className="panel__title" id="no-document-heading">
-        No document selected
-      </h3>
-      <p className="panel__text">Select a document in the Library.</p>
-      <p className="page__action">
-        <Link className="text-link" to="/">
-          Open Library
-        </Link>
-      </p>
-    </section>
-  );
-}
-
 interface EvaluationPanelProps {
   document: Document;
 }
@@ -133,7 +116,6 @@ interface EvaluationPanelProps {
 function EvaluationPanel({ document }: EvaluationPanelProps): ReactElement {
   const documentId = document.id;
   const kInputId = useId();
-  const kHintId = useId();
 
   const [history, setHistory] = useState<EvalRunSummary[] | null>(null);
   const [historyError, setHistoryError] = useState<string | null>(null);
@@ -201,6 +183,7 @@ function EvaluationPanel({ document }: EvaluationPanelProps): ReactElement {
 
   const orderedHistory = history === null ? [] : newestFirst(history);
   const latest = orderedHistory.length > 0 ? orderedHistory[0] : null;
+  const earlierRuns = orderedHistory.slice(1);
   const latestSampleSize =
     latest !== null &&
     goldenSet !== null &&
@@ -216,7 +199,7 @@ function EvaluationPanel({ document }: EvaluationPanelProps): ReactElement {
     }
     const k = Number(kInput);
     if (!Number.isInteger(k) || k < 1) {
-      setRunError("Enter a whole number for k (1 or more) before running the evaluation.");
+      setRunError("Passages (k) must be a whole number of 1 or more.");
       return;
     }
 
@@ -250,11 +233,10 @@ function EvaluationPanel({ document }: EvaluationPanelProps): ReactElement {
   return (
     <>
       <div className="eval-toolbar">
-        <p className="eval-subject">{document.title}</p>
         <section className="run-control" aria-label="Run an evaluation" aria-busy={running}>
           <form className="run-form" onSubmit={(event) => void runEvaluation(event)}>
             <label className="field__label" htmlFor={kInputId}>
-              k
+              Passages (k)
             </label>
             <input
               className="field__number"
@@ -265,19 +247,15 @@ function EvaluationPanel({ document }: EvaluationPanelProps): ReactElement {
               inputMode="numeric"
               value={kInput}
               disabled={running}
-              aria-describedby={kHintId}
               onChange={(event) => setKInput(event.currentTarget.value)}
             />
-            <p className="visually-hidden" id={kHintId}>
-              Retrieved chunks per question.
-            </p>
             <button className="button button--primary" type="submit" disabled={running}>
               Run evaluation
             </button>
           </form>
           {running ? (
             <p className="status" role="status">
-              Running…
+              Running evaluation…
             </p>
           ) : null}
           {runError !== null ? (
@@ -292,7 +270,7 @@ function EvaluationPanel({ document }: EvaluationPanelProps): ReactElement {
         <div className="page-grid__main">
           {historyError !== null ? (
             <div className="notice" role="alert">
-              <p className="notice__text">Could not load the evaluation history: {historyError}</p>
+              <p className="notice__text">Could not load runs: {historyError}</p>
               <button className="button" type="button" onClick={retryLoad}>
                 Retry
               </button>
@@ -301,7 +279,7 @@ function EvaluationPanel({ document }: EvaluationPanelProps): ReactElement {
 
           {loadingHistory ? (
             <p className="status" role="status">
-              Loading history…
+              Loading runs…
             </p>
           ) : null}
 
@@ -310,7 +288,7 @@ function EvaluationPanel({ document }: EvaluationPanelProps): ReactElement {
               <h3 className="panel__title" id="no-runs-heading">
                 No runs yet
               </h3>
-              <p className="panel__text">Add a golden-set entry, then run an evaluation.</p>
+              <p className="panel__text">Edit the golden-set JSON on disk, then run.</p>
             </section>
           ) : null}
 
@@ -321,18 +299,18 @@ function EvaluationPanel({ document }: EvaluationPanelProps): ReactElement {
                   Latest run
                 </h3>
                 <p className="latest-run__stamp">
-                  Run #{latest.id} ·{" "}
+                  Run #{latest.id} · k={latest.k} ·{" "}
                   <time dateTime={latest.created_at}>{formatRunTimestamp(latest.created_at)}</time>
                 </p>
               </div>
               <dl className="metrics">
                 <div className="metric">
-                  <dt className="metric__label">Retrieval hit rate @ k={latest.k}</dt>
+                  <dt className="metric__label">Page hit rate</dt>
                   <dd className="metric__value">
                     <span className="metric__number">{formatMetric(latest.hit_rate)}</span>
                     <span className="metric__sample">
                       {latestSampleSize === null
-                        ? "Sample size unavailable"
+                        ? "Sample unavailable"
                         : formatSampleSize(latestSampleSize, "question")}
                     </span>
                   </dd>
@@ -343,16 +321,19 @@ function EvaluationPanel({ document }: EvaluationPanelProps): ReactElement {
                     <span className="metric__number">{formatMetric(latest.faithfulness)}</span>
                     <span className="metric__sample">
                       {latestSampleSize === null
-                        ? "Sample size unavailable"
+                        ? "Sample unavailable"
                         : formatSampleSize(latestSampleSize, "answer")}
                     </span>
                   </dd>
                 </div>
               </dl>
+              <EvalRunDetails run={latest} />
             </section>
           ) : null}
 
-          {history !== null && history.length > 0 ? <EvalHistoryList runs={history} /> : null}
+          {latest !== null && earlierRuns.length > 0 ? (
+            <EvalHistoryList runs={earlierRuns} reference={latest} title="Earlier runs" />
+          ) : null}
         </div>
 
         <div className="page-grid__side">
@@ -382,16 +363,19 @@ export function EvalDashboard(): ReactElement {
   }, []);
 
   return (
-    <section className="page" aria-labelledby="evals-heading">
+    <section className="page" aria-labelledby="evaluate-heading">
       <header className="page__header">
-        <h2 className="page__title" id="evals-heading">
-          Eval dashboard
+        <h2 className="page__title" id="evaluate-heading">
+          Evaluate
         </h2>
       </header>
       {selected === null ? (
-        <NoDocument />
+        <SelectionRequired />
       ) : (
-        <EvaluationPanel key={selected.id} document={selected} />
+        <>
+          <DocumentContext document={selected} />
+          <EvaluationPanel key={selected.id} document={selected} />
+        </>
       )}
     </section>
   );

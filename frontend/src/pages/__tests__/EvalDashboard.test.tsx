@@ -124,9 +124,9 @@ describe("EvalDashboard", () => {
   it("explains how to pick a document and fires no request when none is selected", () => {
     renderDashboard();
 
-    expect(screen.getByRole("heading", { name: "Eval dashboard" })).toBeInTheDocument();
-    expect(screen.getByText(/no document selected/i)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /library/i })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("heading", { name: "Evaluate" })).toBeInTheDocument();
+    expect(screen.getByText("No document selected")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Library" })).toHaveAttribute("href", "/");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -146,8 +146,8 @@ describe("EvalDashboard", () => {
     renderDashboard();
 
     expect(await screen.findByText("No runs yet")).toBeInTheDocument();
-    expect(screen.getByText("Add a golden-set entry, then run an evaluation.")).toBeInTheDocument();
-    expect(screen.getByLabelText("k")).toHaveValue(5);
+    expect(screen.getByText("Edit the golden-set JSON on disk, then run.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Passages (k)")).toHaveValue(5);
     expect(screen.getByRole("button", { name: "Run evaluation" })).toBeInTheDocument();
     expect(requestedUrls()).toEqual([
       `/api/documents/${paper.id}/evals`,
@@ -182,12 +182,12 @@ describe("EvalDashboard", () => {
     renderDashboard();
 
     await screen.findByText("No runs yet");
-    await user.clear(screen.getByLabelText("k"));
-    await user.type(screen.getByLabelText("k"), "7");
+    await user.clear(screen.getByLabelText("Passages (k)"));
+    await user.type(screen.getByLabelText("Passages (k)"), "7");
     await user.click(screen.getByRole("button", { name: "Run evaluation" }));
 
     const latest = await screen.findByRole("region", { name: "Latest run" });
-    expect(within(latest).getByText("Retrieval hit rate @ k=7")).toBeInTheDocument();
+    expect(within(latest).getByText("Page hit rate")).toBeInTheDocument();
     expect(within(latest).getByText("0.6667 (66.67%)")).toBeInTheDocument();
     expect(within(latest).getByText("Answer faithfulness")).toBeInTheDocument();
     expect(within(latest).getByText("0.5000 (50.00%)")).toBeInTheDocument();
@@ -201,7 +201,7 @@ describe("EvalDashboard", () => {
     expect(JSON.parse(String(postCall?.[1]?.body))).toEqual({ k: 7 });
   });
 
-  it("lists every run newest first with timestamps, k, metrics and comparability", async () => {
+  it("shows the latest run once and lists only older runs below it", async () => {
     selectDocument(paper);
     const latest = runSummary({
       id: 2,
@@ -230,19 +230,28 @@ describe("EvalDashboard", () => {
 
     renderDashboard();
 
-    const history = await screen.findByRole("region", { name: "Run history" });
-    const rows = within(history).getAllByRole("listitem");
-    expect(rows).toHaveLength(2);
-    expect(within(rows[0]).getByText("Run #2")).toBeInTheDocument();
-    expect(within(rows[0]).getByText("k = 10")).toBeInTheDocument();
-    expect(within(rows[0]).getByText("2026-05-02 10:00:00")).toHaveAttribute(
+    const latestRegion = await screen.findByRole("region", { name: "Latest run" });
+    expect(latestRegion).toHaveTextContent("Run #2");
+    expect(latestRegion).toHaveTextContent("k=10");
+    expect(within(latestRegion).getByText("Page hit rate")).toBeInTheDocument();
+    expect(within(latestRegion).getByText("0.6667 (66.67%)")).toBeInTheDocument();
+    expect(within(latestRegion).getByText("Answer faithfulness")).toBeInTheDocument();
+    expect(within(latestRegion).getByText("0.5000 (50.00%)")).toBeInTheDocument();
+    expect(within(latestRegion).getByText("2026-05-02 10:00:00")).toHaveAttribute(
       "datetime",
       "2026-05-02T10:00:00Z",
     );
-    expect(within(rows[0]).getByText("0.6667 (66.67%)")).toBeInTheDocument();
-    expect(within(rows[0]).getByText("0.5000 (50.00%)")).toBeInTheDocument();
-    expect(within(rows[1]).getByText("Run #1")).toBeInTheDocument();
-    expect(within(rows[1]).getByText("2026-05-01 10:00:00")).toBeInTheDocument();
+
+    const history = await screen.findByRole("region", { name: "Earlier runs" });
+    const rows = within(history).getAllByRole("listitem");
+    expect(rows).toHaveLength(1);
+    expect(within(rows[0]).getByText("Run #1")).toBeInTheDocument();
+    expect(within(rows[0]).getByText("k = 5")).toBeInTheDocument();
+    expect(within(rows[0]).getByText("2026-05-01 10:00:00")).toHaveAttribute(
+      "datetime",
+      "2026-05-01T10:00:00Z",
+    );
+    expect(within(history).queryByText("Run #2")).not.toBeInTheDocument();
   });
 
   it("distinguishes a not-comparable run with text and names the differing config field", async () => {
@@ -271,11 +280,11 @@ describe("EvalDashboard", () => {
 
     renderDashboard();
 
-    const history = await screen.findByRole("region", { name: "Run history" });
+    const history = await screen.findByRole("region", { name: "Earlier runs" });
     const rows = within(history).getAllByRole("listitem");
-    expect(within(rows[0]).getByText("Comparable")).toBeInTheDocument();
-    expect(within(rows[1]).getByText("Not comparable")).toBeInTheDocument();
-    expect(within(rows[1]).getByText("k differs (this run: 5; latest: 10).")).toBeInTheDocument();
+    expect(rows).toHaveLength(1);
+    expect(within(rows[0]).getByText("Not comparable")).toBeInTheDocument();
+    expect(within(rows[0]).getByText("k differs (this run: 5; latest: 10).")).toBeInTheDocument();
   });
 
   it("expands a run with the keyboard to show every per-entry result", async () => {
@@ -298,7 +307,7 @@ describe("EvalDashboard", () => {
     renderDashboard();
 
     const toggle = await screen.findByRole("button", {
-      name: `Show per-entry results for run ${run.id}`,
+      name: `Show details for run ${run.id}`,
     });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
 
@@ -308,14 +317,12 @@ describe("EvalDashboard", () => {
     await waitFor(() => expect(toggle).toHaveAttribute("aria-expanded", "true"));
     expect(requestedUrls()).toContain(`/api/evals/${run.id}`);
 
-    const first = (await screen.findByRole("heading", { name: "Golden index 0" })).closest("li");
-    const second = screen.getByRole("heading", { name: "Golden index 1" }).closest("li");
+    const first = (await screen.findByRole("heading", { name: "Question 1" })).closest("li");
+    const second = screen.getByRole("heading", { name: "Question 2" }).closest("li");
     expect(first).not.toBeNull();
     expect(second).not.toBeNull();
     expect(within(first as HTMLElement).getByText("Hit")).toBeInTheDocument();
-    expect(
-      within(first as HTMLElement).getByText(/Claims: 2; supported claims: 1/),
-    ).toBeInTheDocument();
+    expect(within(first as HTMLElement).getByText(/2 claims · 1 supported/)).toBeInTheDocument();
     expect(within(first as HTMLElement).getByText(/0\.5000 \(50\.00%\)/)).toBeInTheDocument();
     expect(
       within(first as HTMLElement).getByText(
@@ -323,9 +330,7 @@ describe("EvalDashboard", () => {
       ),
     ).toBeInTheDocument();
     expect(within(second as HTMLElement).getByText("Miss")).toBeInTheDocument();
-    expect(
-      within(second as HTMLElement).getByText(/Claims: 1; supported claims: 0/),
-    ).toBeInTheDocument();
+    expect(within(second as HTMLElement).getByText(/1 claim · 0 supported/)).toBeInTheDocument();
   });
 
   it("surfaces a 422 golden-set error with guidance instead of crashing", async () => {
@@ -346,8 +351,10 @@ describe("EvalDashboard", () => {
     expect(
       await screen.findByText(/the golden set is empty; add at least one entry\./i),
     ).toBeInTheDocument();
-    expect(screen.getByText(/add at least one valid entry/i)).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Eval dashboard" })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("alert")).getByText(/edit the golden-set json on disk/i),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Evaluate" })).toBeInTheDocument();
   });
 
   it("shows the API 422 message and guidance when a run is rejected for a missing golden set", async () => {
@@ -373,6 +380,6 @@ describe("EvalDashboard", () => {
 
     const alert = await screen.findByText(/could not start the evaluation/i);
     expect(alert).toHaveTextContent("The golden set is empty; add at least one entry.");
-    expect(alert).toHaveTextContent(/add at least one valid entry/i);
+    expect(alert).toHaveTextContent(/edit the golden-set json on disk, then retry/i);
   });
 });

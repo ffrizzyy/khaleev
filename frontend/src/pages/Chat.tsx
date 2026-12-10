@@ -1,15 +1,15 @@
 /**
- * The Chat page (F3, AC2) in the editorial reading layout.
+ * Ask (F3, AC2): step 2 of the workflow.
  *
- * A slim document context strip names the selected document and links back to
- * the Library. The question form, answer and citations share the main reading
- * column; opening a citation adds the page viewer beside them on wide screens
- * and below them on narrow screens.
+ * The shared document strip names the target and offers a way back to the
+ * Library. The question form, answer and sources share the reading column;
+ * opening a source adds the page viewer beside them on wide screens. After a
+ * cited answer, a handoff links to the Evaluate step.
  *
- * Behaviour is unchanged: with no selection the page explains how to pick a
- * document and renders no form, so no request can fire against nothing. The
- * open viewer is stored as the document id plus the page, and rendered only
- * while that id is still selected.
+ * With no selection the page uses the same no-document state as Evaluate and
+ * renders no form, so no request can fire against nothing. The open viewer is
+ * stored as the document id plus the page, and rendered only while that id is
+ * still selected. Closing it returns focus to the source that opened it.
  *
  * A persisted selection can outlive its document. The page re-checks it on
  * mount against the list the Library already loaded, so a deleted document
@@ -17,13 +17,15 @@
  * That check reads module state only and issues no request.
  */
 
-import { useCallback, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 import { Link } from "react-router-dom";
 
 import { AskPanel } from "../components/AskPanel";
+import { DocumentContext } from "../components/DocumentContext";
 import { ArrowIcon } from "../components/Icons";
 import { PageViewer } from "../components/PageViewer";
+import { SelectionRequired } from "../components/SelectionRequired";
 import { reconcileSelection, useSelectedDocument } from "../state/selectedDocument";
 
 interface OpenPage {
@@ -34,6 +36,7 @@ interface OpenPage {
 export function Chat(): ReactElement {
   const selected = useSelectedDocument();
   const [openPage, setOpenPage] = useState<OpenPage | null>(null);
+  const viewerTrigger = useRef<HTMLButtonElement | null>(null);
   const selectedId = selected?.id ?? null;
 
   // The persisted id can outlive its document. Re-check it against the list the
@@ -48,8 +51,9 @@ export function Chat(): ReactElement {
   }, []);
 
   const openCitedPage = useCallback(
-    (page: number): void => {
+    (page: number, trigger?: HTMLButtonElement): void => {
       if (selectedId !== null) {
+        viewerTrigger.current = trigger ?? null;
         setOpenPage({ documentId: selectedId, page });
       }
     },
@@ -60,20 +64,24 @@ export function Chat(): ReactElement {
     setOpenPage(null);
   }, []);
 
+  // A non-modal viewer must hand focus back to its trigger when it closes.
+  useEffect(() => {
+    if (openPage === null) {
+      const trigger = viewerTrigger.current;
+      viewerTrigger.current = null;
+      trigger?.focus();
+    }
+  }, [openPage]);
+
   if (selected === null) {
     return (
-      <section className="page" aria-labelledby="chat-heading">
+      <section className="page" aria-labelledby="ask-heading">
         <header className="page__header">
-          <h2 className="page__title" id="chat-heading">
-            Chat
+          <h2 className="page__title" id="ask-heading">
+            Ask
           </h2>
         </header>
-        <p className="page__lede">No document selected. Choose one in the Library.</p>
-        <p className="page__action">
-          <Link className="text-link" to="/">
-            Open Library
-          </Link>
-        </p>
+        <SelectionRequired />
       </section>
     );
   }
@@ -82,31 +90,30 @@ export function Chat(): ReactElement {
     openPage !== null && openPage.documentId === selected.id ? openPage.page : null;
 
   return (
-    <section className="page" aria-labelledby="chat-heading">
+    <section className="page" aria-labelledby="ask-heading">
       <header className="page__header">
-        <h2 className="page__title" id="chat-heading">
-          Chat
+        <h2 className="page__title" id="ask-heading">
+          Ask
         </h2>
       </header>
 
-      <section className="context-strip" aria-label="Selected document">
-        <div className="context-strip__copy">
-          <h3 className="context-strip__title">{selected.title}</h3>
-          <p className="context-strip__meta">
-            {selected.page_count} {selected.page_count === 1 ? "page" : "pages"}
-          </p>
-        </div>
-        <p className="context-strip__action">
-          <Link className="text-link" to="/">
-            Library
-            <ArrowIcon className="text-link__icon" />
-          </Link>
-        </p>
-      </section>
+      <DocumentContext document={selected} />
 
       <div className={visiblePage === null ? "page-grid" : "page-grid page-grid--two"}>
         <div className="page-grid__main">
-          <AskPanel document={selected} onOpenPage={openCitedPage} activePage={visiblePage} />
+          <AskPanel
+            document={selected}
+            onOpenPage={openCitedPage}
+            activePage={visiblePage}
+            nextStep={
+              <p className="workflow-next">
+                <Link className="text-link" to="/evals">
+                  Evaluate this document
+                  <ArrowIcon className="text-link__icon" />
+                </Link>
+              </p>
+            }
+          />
         </div>
         {visiblePage !== null ? (
           <aside className="page-grid__side" aria-label="Cited page">

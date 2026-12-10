@@ -1,27 +1,18 @@
 /**
  * The Library page (F2) — the minimal landing of locked intent 17.
  *
- * The page is upload + documents, nothing else: a compact header (the product
- * promise and the `Upload PDF` control), the selection banner that names the
- * Q&A target, and the "Your documents" list. The page reads exactly one
- * endpoint — `GET /api/documents` — and its list uses the full reading width.
+ * Step 1 of the workflow: upload, select, then hand off to Ask or Evaluate.
+ * The page reads exactly one endpoint — `GET /api/documents` — and its list uses
+ * the full reading width.
  *
- * The search field lives in the "Your documents" section header and is rendered
- * only when the library holds at least one document. The count is taken before
- * filtering, so narrowing the list to zero results keeps the field usable. It
- * only filters the already-loaded list client-side — SPEC has no search
- * endpoint, and typing issues no request.
+ * The selection bar names the chosen document and puts both next steps beside
+ * it, so selecting is never a dead end. It is rendered only when at least one
+ * document exists. The search field lives in the documents header and is also
+ * rendered only then; the count is taken before filtering, so narrowing the list
+ * to zero results keeps the field usable. Filtering is client-side and issues no
+ * request.
  *
- * Two elements survive deliberately: the selection banner (it is the only place
- * the user sees which document is the Q&A target, and `Library.test.tsx` — a
- * pre-existing file this task may not edit — asserts both of its strings; it is
- * rendered only when at least one document exists, because an empty library has
- * nothing to select) and the "Library" heading (`App.test.tsx` needs exactly one
- * heading with that name). Loading states use `aria-busy` plus plain text, never
- * a new live region, because that same test asserts no `role="status"` once the
- * list has loaded.
- *
- * The loaded list is authoritative for the Q&A target: `rememberDocuments` runs
+ * The loaded list is authoritative for the selection: `rememberDocuments` runs
  * on every successful list (and after a delete), so a persisted id whose
  * document is gone is discarded silently before the list renders. A deleted
  * document is not an error, so nothing on this page says "does not exist"; a
@@ -30,11 +21,12 @@
 
 import { useCallback, useEffect, useId, useState } from "react";
 import type { ChangeEvent, ReactElement } from "react";
+import { Link } from "react-router-dom";
 
 import { isApiError } from "../api/client";
 import { deleteDocument, listDocuments } from "../api/documents";
 import { DocumentList } from "../components/DocumentList";
-import { SearchIcon } from "../components/Icons";
+import { ArrowIcon, SearchIcon } from "../components/Icons";
 import { Upload } from "../components/Upload";
 import { setSearchQuery, useSearchQuery } from "../state/searchQuery";
 import { rememberDocuments, selectDocument, useSelectedDocument } from "../state/selectedDocument";
@@ -160,18 +152,33 @@ export function Library(): ReactElement {
       </header>
 
       {hasDocuments ? (
-        <p
+        <div
           className={
-            selectedDocument === null
-              ? "selection-banner"
-              : "selection-banner selection-banner--active"
+            selectedDocument === null ? "selection-bar" : "selection-bar selection-bar--active"
           }
           aria-live="polite"
         >
-          {selectedDocument === null
-            ? "No document selected for Q&A yet."
-            : `Q&A target: ${selectedDocument.title}`}
-        </p>
+          {selectedDocument === null ? (
+            <p className="selection-bar__text">Select a document to ask or evaluate.</p>
+          ) : (
+            <>
+              <p className="selection-bar__text">
+                <span className="selection-bar__label">Selected:</span>{" "}
+                <strong className="selection-bar__title">{selectedDocument.title}</strong>
+              </p>
+              <div className="selection-bar__actions">
+                <Link className="text-link" to="/chat">
+                  Ask
+                  <ArrowIcon className="text-link__icon" />
+                </Link>
+                <Link className="text-link" to="/evals">
+                  Evaluate
+                  <ArrowIcon className="text-link__icon" />
+                </Link>
+              </div>
+            </>
+          )}
+        </div>
       ) : null}
 
       {loading ? (
@@ -182,9 +189,9 @@ export function Library(): ReactElement {
 
       {loadError !== null ? (
         <div className="notice" role="alert">
-          <p className="notice__text">Could not load the library: {loadError}</p>
+          <p className="notice__text">Could not load documents: {loadError}</p>
           <button className="button" type="button" onClick={retryLoad}>
-            Retry loading documents
+            Retry
           </button>
         </div>
       ) : null}
